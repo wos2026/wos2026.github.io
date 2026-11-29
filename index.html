@@ -60,6 +60,8 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-size:13px;font-weight:700;min-width:40px;min-height:30px;border:0;background:var(--bg);color:var(--mute);cursor:pointer}
 .seg button.on{background:var(--fire);color:#fff}
+.qbtn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:0;background:var(--fire);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;vertical-align:middle;margin-left:4px;padding:0}
+.qpanel{margin:4px 0 8px}.qpanel img{display:block;width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line)}.qpanel p{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
@@ -254,7 +256,8 @@ for(const id of ['bNow','bGoal',...nums]){$(id).value=S[id];$(id).addEventListen
 for(const id of ['goalAt','goalName']){$(id).value=S[id]||'';$(id).addEventListener('input',()=>{S[id]=$(id).value;calc()})}
 for(const id of ['post']){$(id).checked=S[id];$(id).addEventListener('change',()=>{S[id]=$(id).checked;calc()})}
 
-$('sbList').innerHTML=SB.map(([k,n,d])=>{const v=S.sb[k]||(S.sb[k]=[false,d]);return `<label class="sbr"><input type="checkbox" data-sb="${k}"${v[0]?' checked':''}><span>${n}</span><input type="number" data-sbv="${k}" value="${v[1]}" min="0" step="0.1" inputmode="decimal"><b>%</b></label>`+(k==='labx'?`<details class="hint" style="margin:0 0 4px 32px"><summary>ゲームのどこを見る？</summary><img src="img/labx.jpg" alt="テクノロジー強化一覧の研究速度" loading="lazy"><p>科学研究所 → テクノロジー強化一覧の「発展」にある<b>研究速度</b>（赤枠）の数字を入れてください（例：+23.50% → 23.5）。</p></details>`:'')}).join('');
+$('sbList').innerHTML=SB.map(([k,n,d])=>{const v=S.sb[k]||(S.sb[k]=[false,d]);return `<label class="sbr"><input type="checkbox" data-sb="${k}"${v[0]?' checked':''}><span>${n}${k==='labx'?' <button type="button" class="qbtn" data-q="labxh" aria-label="ゲームのどこを見る？">?</button>':''}</span><input type="number" data-sbv="${k}" value="${v[1]}" min="0" step="0.1" inputmode="decimal"><b>%</b></label>`+(k==='labx'?`<div class="qpanel" id="labxh" hidden><img src="img/labx.jpg" alt="テクノロジー強化一覧の研究速度" loading="lazy"><p>科学研究所 → テクノロジー強化一覧の「発展」にある<b>研究速度</b>（赤枠）の数字を入れてください（例：+23.50% → 23.5）。</p></div>`:'')}).join('');
+$('sbList').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.preventDefault();const p=$(q.dataset.q);p.hidden=!p.hidden});
 $('sbList').addEventListener('input',e=>{const c=e.target.dataset.sb,v=e.target.dataset.sbv;if(c)S.sb[c][0]=e.target.checked;if(v){S.sb[v][1]=Math.max(0,parseFloat(e.target.value)||0);if(v==='etc'||S.sb[v][1]>0){S.sb[v][0]=true;document.querySelector(`[data-sb="${v}"]`).checked=true}}calc()});
 $('tree').innerHTML=TROOPS.map(t=>`<div class="card troop${t.wide?' wide':''}" style="--c:${t.c}">
  <h3>${t.n}<label class="chk" style="font-size:13px;min-height:0"><input type="checkbox" data-on="${t.k}">計算に入れる</label></h3>
