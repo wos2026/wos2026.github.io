@@ -56,6 +56,10 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .gt .k{font-size:13px;color:var(--mute)}.gt .v{font-size:22px;font-weight:800;white-space:nowrap}.gt .n{font-size:13px}
 .ok{color:var(--ok);font-weight:700}.ng{color:var(--fire);font-weight:700}
 @media(max-width:600px){.goalin{grid-template-columns:minmax(0,1fr)}}
+.ul{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;font-weight:700;min-width:40px;min-height:30px;border:0;background:var(--bg);color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--fire);color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
@@ -142,11 +146,11 @@ th{font-size:13px;color:var(--mute);font-weight:700}
    <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/steel.jpg" alt="資源と加速統計の鋼材" loading="lazy"><p>鋼材：バッグ右上のグラフボタン → 「資源」タブの<b>鋼材の行の総資源</b>（赤枠）を入れます。個数で入力してください（69.75K → 69750、1.2M → 1200000）。</p></details>
    <div class="sbx"><div class="sbtop"><div><div class="sbh">研究速度ボーナス（%）</div><small class="sub">使えるものにチェックすると自動で合計されます（数値は変更できます）</small></div><output id="speedOut" class="tot">0%</output></div><div class="sbh" style="margin-top:8px">研究速度の内訳</div><div id="sbList"></div></div>
    
-   <label class="f">肉（M）<input type="number" id="hMeat" min="0" step="0.1" inputmode="decimal"></label>
-   <label class="f">木（M）<input type="number" id="hWood" min="0" step="0.1" inputmode="decimal"></label>
-   <label class="f">石炭（M）<input type="number" id="hCoal" min="0" step="0.1" inputmode="decimal"></label>
-   <label class="f">鉄鉱（M）<input type="number" id="hIron" min="0" step="0.1" inputmode="decimal"></label>
-   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/stats.jpg" alt="資源と加速統計の資源タブ" loading="lazy"><p>バッグ右上のグラフボタン → 「資源」タブの<b>総資源</b>（赤枠）を入れます。M（100万）単位なので、B は1000倍してください（例：20.50B → 20500、471.75M → 471.75）。オレンジ枠の鋼材もここで見られます。</p></details>
+   <div class="f"><span class="ul">肉<span class="seg" role="group" aria-label="肉の単位"><button type="button" data-u="hMeat" data-v="M">M</button><button type="button" data-u="hMeat" data-v="B">B</button></span></span><input type="number" id="hMeat" min="0" step="0.01" inputmode="decimal" aria-label="肉"></div>
+   <div class="f"><span class="ul">木<span class="seg" role="group" aria-label="木の単位"><button type="button" data-u="hWood" data-v="M">M</button><button type="button" data-u="hWood" data-v="B">B</button></span></span><input type="number" id="hWood" min="0" step="0.01" inputmode="decimal" aria-label="木"></div>
+   <div class="f"><span class="ul">石炭<span class="seg" role="group" aria-label="石炭の単位"><button type="button" data-u="hCoal" data-v="M">M</button><button type="button" data-u="hCoal" data-v="B">B</button></span></span><input type="number" id="hCoal" min="0" step="0.01" inputmode="decimal" aria-label="石炭"></div>
+   <div class="f"><span class="ul">鉄鉱<span class="seg" role="group" aria-label="鉄鉱の単位"><button type="button" data-u="hIron" data-v="M">M</button><button type="button" data-u="hIron" data-v="B">B</button></span></span><input type="number" id="hIron" min="0" step="0.01" inputmode="decimal" aria-label="鉄鉱"></div>
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/stats.jpg" alt="資源と加速統計の資源タブ" loading="lazy"><p>バッグ右上のグラフボタン → 「資源」タブの<b>総資源</b>（赤枠）を入れます。右上の M／B を、ゲームの表示に合わせて切り替えてから数字を入れてください（例：20.50B → B を選んで 20.5、471.75M → M を選んで 471.75）。1B＝1000M です。オレンジ枠の鋼材もここで見られます。</p></details>
   </div>
   <h2 class="sec" style="margin-top:22px"><span>2</span>手持ちの加速<small>バッグ→統計→加速</small></h2>
   <div class="grid2">
@@ -241,7 +245,7 @@ const DEF={bNow:0,bGoal:20,hShard:0,hFC:0,hSteel:0,speed:0,sb:{},post:true,spGD:
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('warAcademyCalc3')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 const save=()=>{try{localStorage.setItem('warAcademyCalc3',JSON.stringify(S))}catch(e){}};
 const fmt=n=>Math.round(n).toLocaleString('ja-JP');
-const fmtK=n=>n>=1e6?(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':n>=1e4?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':fmt(n);
+const fmtK=n=>n>=1e9?(n/1e9).toFixed(2).replace(/\.?0+$/,'')+'B':n>=1e6?(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':n>=1e4?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':fmt(n);
 const days=d=>{const m=Math.round(d*1440),D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;return (D?D+'日':'')+(H?H+'時間':'')+(M||(!D&&!H)?M+'分':'')};
 
 for(const id of ['bNow','bGoal'])$(id).innerHTML=LV.map((l,i)=>`<option value="${i}">${l}</option>`).join('');
@@ -281,6 +285,9 @@ document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTM
  el.dataset.prev=el.value;el.value=''});
 document.addEventListener('focusout',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.type!=='number')return;
  if(el.value===''){el.value=el.dataset.prev||0;el.dispatchEvent(new Event('input',{bubbles:true}))}});
+const inM=k=>S[k]*((S.u&&S.u[k])==='B'?1000:1);
+function paintU(){document.querySelectorAll('[data-u]').forEach(b=>{const on=((S.u&&S.u[b.dataset.u])||'M')===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;S.u=S.u||{};S.u[b.dataset.u]=b.dataset.v;paintU();calc()});
 function calc(){
  S.speed=Math.round(SB.reduce((a,[k])=>a+(S.sb[k]&&S.sb[k][0]?S.sb[k][1]:0),0)*10)/10;$('speedOut').textContent=S.speed+'%';
  save();
@@ -312,7 +319,7 @@ function calc(){
  $('rSteel').textContent=fmtK(shortT);$('rSteelSub').textContent=`研究に ${fmtK(rt)} 必要`;
  const rows=[['火晶微粒子（研究）',rs,haveS,shortS,fmt],['鋼材（研究）',rt,haveT,shortT,fmtK],
   ['火晶（建設＋微粒子交換）',needFC,S.hFC,shortFC,fmt],
-  ...[['肉',b[0]+rm,S.hMeat],['木',b[1]+rm,S.hWood],['石炭',b[2]+rm/5,S.hCoal],['鉄鉱',b[3]+rm/20,S.hIron]].map(([k,n,h])=>[k+'（建設＋研究）',n*1e6,h*1e6,Math.max(0,n-h)*1e6,fmtK])];
+  ...[['肉',b[0]+rm,inM('hMeat')],['木',b[1]+rm,inM('hWood')],['石炭',b[2]+rm/5,inM('hCoal')],['鉄鉱',b[3]+rm/20,inM('hIron')]].map(([k,n,h])=>[k+'（建設＋研究）',n*1e6,h*1e6,Math.max(0,n-h)*1e6,fmtK])];
  $('tbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[4](r[1])}</td><td>${r[4](r[2])}</td><td class="${r[3]>0.0001?'short':'okv'}">${r[3]>0.0001?r[4](r[3]):'OK'}</td></tr>`).join('')
   +`<tr><td>建設時間</td><td>${days(b[5]/24)}</td><td></td><td></td></tr><tr><td>研究時間（目安・速度${S.speed}%）</td><td>${days(resDays)}</td><td>${days(spDays)}</td><td class="${leftDays>0?'short':'okv'}">${leftDays>0?days(leftDays):'OK'}</td></tr>`;
  // 目標日
@@ -339,7 +346,7 @@ function calc(){
  if(!p.length)p.push('入力した範囲では足りないものはありません。');
  $('plan').innerHTML=p.map(x=>`<li>${x}</li>`).join('');
 }
-calc();
+paintU();calc();
 }
 </script>
 </body>
