@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>戦争学園 計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 同盟の作戦ボード。頼れて、ゲームらしく温かい
+   IDEA: 雪原の中の溶鉱炉 — 足りない「火晶微粒子」が炉の中で燃える量で見える
+   PICTURE: 右上の大きな結果パネル（不足数と交換日数）を炉の窓として描く
+   COLOUR and TYPE: 雪の白 #f4f7fa / 夜 #17110f、火晶レッド #d62d1f、氷ブルー #5fb4e0。M PLUS Rounded 1c
+   LAYOUT: 上段＝入力（左）と結果の炉（右）、下段＝研究ツリー3列、最後に内訳表 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7fa,#17110f);--card:light-dark(#ffffff,#241a17);--ink:light-dark(#1d1614,#f6eee9);
+--mute:light-dark(#6b5f5a,#b9a9a1);--line:light-dark(#e3dcd8,#3a2c27);--fire:#d62d1f;--fire2:#ff7a3d;--ice:#5fb4e0;
+--green:#3bb35a;--blue:#3d8fe0;--orange:#ef7d22;--ok:light-dark(#18864a,#5fd38d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:linear-gradient(160deg,#3a0f0b,#7a1a12 55%,#c2361f);color:#fff;padding-bottom:28px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+header p{margin:0;opacity:.88;max-width:62ch}
+h2{font-size:20px;margin:0 0 12px;font-weight:800}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}.sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#8e1b12,#d62d1f 70%,#ef6a2e);color:#fff;font-size:19px;font-weight:800;box-shadow:0 3px 0 #5a120c}
+.sec span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#b8261a;font-size:17px;flex:none}
+.sec small{font-size:13px;font-weight:700;background:#0003;padding:2px 8px;border-radius:999px}
+.sec.res{background:linear-gradient(90deg,#1d5f86,#3d8fe0);box-shadow:0 3px 0 #123c56}
+.tot{display:block;font-size:26px;font-weight:800;color:var(--fire);line-height:44px;text-align:right;padding:0 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.sub{font-size:12px;color:var(--mute)}
+.sbx{grid-column:1/-1;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:4px}
+.sbtop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--line)}
+.sbtop .tot{min-width:110px;flex:none}
+.sbh{font-weight:800;margin-bottom:6px}.sbh small{font-weight:500;color:var(--mute);font-size:12px}
+.sbr{display:grid;grid-template-columns:24px minmax(0,1fr) 84px 16px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px;cursor:pointer}
+.sbr:last-child{border-bottom:0}
+.sbr input[type=checkbox]{width:22px;height:22px;accent-color:var(--fire)}
+.sbr input[type=number]{min-height:38px;padding:6px 8px}
+.sbr:has(input:checked) span{font-weight:700}
+.dhm{grid-column:1/-1;display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;align-items:center}
+.dl{font-weight:700;font-size:15px}
+.dr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dr label{display:flex;align-items:center;gap:4px}.dr span{font-size:14px;color:var(--mute);white-space:nowrap}
+@media(max-width:420px){.dhm{grid-template-columns:minmax(0,1fr)}}
+.goalin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+.goalin input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+.goalout{margin-top:14px}
+.gcount{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.gcount b{font-size:clamp(28px,5vw,40px);color:var(--fire);line-height:1}
+.gtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+.gt{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.gt .k{font-size:13px;color:var(--mute)}.gt .v{font-size:22px;font-weight:800;white-space:nowrap}.gt .n{font-size:13px}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--fire);font-weight:700}
+@media(max-width:600px){.goalin{grid-template-columns:minmax(0,1fr)}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
+select{text-align:left}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--fire)}
+.furnace{background:radial-gradient(circle at 50% 110%,#ff9a3d 0,#e0391f 38%,#5a120c 78%,#2a0907 100%);color:#fff;border-radius:22px;padding:22px;position:relative;overflow:hidden;box-shadow:inset 0 -10px 40px #0006}
+.furnace .big{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1;white-space:nowrap}
+.furnace .lbl{opacity:.9;font-size:15px}
+.furnace .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.furnace .pill{background:#0004;border:1px solid #fff3;border-radius:12px;padding:10px}
+.furnace .pill b{display:block;font-size:22px;white-space:nowrap}
+.furnace .pill span{font-size:13px;opacity:.9}
+.flame{position:absolute;right:-20px;top:-30px;width:180px;opacity:.25;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.flame{animation:fl 2.4s ease-in-out infinite alternate}}
+@keyframes fl{from{transform:scale(1) translateY(0)}to{transform:scale(1.06) translateY(-6px)}}
+.tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.timg.wide .hot b{font-size:clamp(7px,2.4cqw,20px);padding:0 3px;border-width:1px}
+.troop{border-top:6px solid var(--c)}
+.troop h3{margin:0 0 4px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.node{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.node:last-child{border-bottom:0}
+.node .nm{font-size:14px;line-height:1.3}.node .nm small{display:block;color:var(--mute);font-size:13px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;cursor:pointer}
+.step button.mx{width:auto;padding:0 8px;font-size:13px;font-weight:700}
+.step output{width:52px;text-align:center;font-weight:800;white-space:nowrap}
+.done output{color:var(--ok)}
+.hint{grid-column:1/-1;margin:2px 0 6px}
+.hint summary{cursor:pointer;color:var(--fire);font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px}
+.hint summary::before{content:"?";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--fire);color:#fff;font-size:12px}
+.hint img{display:block;width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line);margin-top:6px}
+.hint p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.timg{container-type:inline-size;position:relative;margin:6px 0 0;border-radius:12px;overflow:hidden;background:#2a1412}
+.timg img{display:block;width:100%;height:auto}
+.hot{position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:12px;cursor:pointer;padding:0}
+.hot:hover,.hot:focus-visible{outline:3px solid #fff;outline-offset:1px;background:#ffffff22}
+.hot b{position:absolute;right:-8%;bottom:-6%;min-width:86%;padding:1px 4px;border-radius:7px;background:#1d1210;color:#fff;font-size:clamp(8px,3.4cqw,13px);line-height:1.4;text-align:center;white-space:nowrap;border:2px solid #ffffffaa}
+.troop.wide{grid-column:1/-1}.hot.unk b{background:#555}
+.hot b.mx{background:#18864a}.hot b.mid{background:#c96a12}
+.lst summary{cursor:pointer;font-weight:700;font-size:14px;min-height:40px;display:flex;align-items:center;color:var(--mute)}
+#pop{position:fixed;inset:0;background:#0008;display:grid;place-items:end center;z-index:10;padding:16px}
+#pop[hidden]{display:none}
+#pop .sheet{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(420px,100%);box-shadow:0 10px 40px #0007}
+#pop h4{margin:0;font-size:18px}#pop .e{margin:2px 0 12px;color:var(--mute);font-size:14px}
+#pop .r{display:flex;gap:6px;align-items:center}
+#pop .r input{flex:1;font-size:22px;font-weight:800;text-align:center}
+#pop button{min-width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+#pop .ok{width:100%;margin-top:10px;background:var(--fire);color:#fff;border:0}
+@media(min-width:600px){#pop{place-items:center}}
+.rem{font-size:13px;color:var(--mute);margin-top:8px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:700}
+.short{color:var(--fire);font-weight:800}.okv{color:var(--ok);font-weight:800}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.plan li{margin:6px 0}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.tree{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.furnace .row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>戦争学園 計算機</h1>
+<p>建物レベル・研究の進み具合・バッグの中身を入れると、T11解放（とその後の治療・訓練・救急）までに足りない火晶微粒子・火晶・鋼材と、交換に何日かかるかがわかります。入力はこの端末に保存されます。</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="top">
+ <div class="card">
+  <h2 class="sec"><span>1</span>建物とバッグ</h2>
+  <div class="grid2">
+   <label class="f">戦争学園の今のレベル<select id="bNow"></select></label>
+   <label class="f">目標レベル<select id="bGoal"></select></label>
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/level.jpg" alt="戦争学園のレベル表示" loading="lazy"><p>戦争学園をタップすると、建物の下のバッジに今のレベルが出ます。次のFCまでの途中の段階（FC4-1〜FC4-4 など）は、建物の詳細画面で確認して選んでください。</p></details>
+   <label class="f">火晶微粒子<input type="number" id="hShard" min="0" inputmode="numeric"></label>
+   <label class="f">火晶<input type="number" id="hFC" min="0" inputmode="numeric"></label>
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/bag.jpg" alt="バッグの火晶と火晶微粒子" loading="lazy"><p>バッグ → 資源タブの1行目。左の赤い塊が「火晶」、右の箱入りの粉が「火晶微粒子」です。</p></details>
+   <label class="f">鋼材（個）<input type="number" id="hSteel" min="0" inputmode="numeric"></label>
+   
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/steel.jpg" alt="資源と加速統計の鋼材" loading="lazy"><p>鋼材：バッグ右上のグラフボタン → 「資源」タブの<b>鋼材の行の総資源</b>（赤枠）を入れます。個数で入力してください（69.75K → 69750、1.2M → 1200000）。</p></details>
+   <div class="sbx"><div class="sbtop"><div><div class="sbh">研究速度ボーナス（%）</div><small class="sub">使えるものにチェックすると自動で合計されます（数値は変更できます）</small></div><output id="speedOut" class="tot">0%</output></div><div class="sbh" style="margin-top:8px">研究速度の内訳</div><div id="sbList"></div></div>
+   
+   <label class="f">肉（M）<input type="number" id="hMeat" min="0" step="0.1" inputmode="decimal"></label>
+   <label class="f">木（M）<input type="number" id="hWood" min="0" step="0.1" inputmode="decimal"></label>
+   <label class="f">石炭（M）<input type="number" id="hCoal" min="0" step="0.1" inputmode="decimal"></label>
+   <label class="f">鉄鉱（M）<input type="number" id="hIron" min="0" step="0.1" inputmode="decimal"></label>
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/stats.jpg" alt="資源と加速統計の資源タブ" loading="lazy"><p>バッグ右上のグラフボタン → 「資源」タブの<b>総資源</b>（赤枠）を入れます。M（100万）単位なので、B は1000倍してください（例：20.50B → 20500、471.75M → 471.75）。オレンジ枠の鋼材もここで見られます。</p></details>
+  </div>
+  <h2 class="sec" style="margin-top:22px"><span>2</span>手持ちの加速<small>バッグ→統計→加速</small></h2>
+  <div class="grid2">
+   <div class="dhm"><div class="dl">一般加速</div><div class="dr"><label><input type="number" id="spGD" min="0" inputmode="numeric"><span>日</span></label><label><input type="number" id="spGH" min="0" max="23" inputmode="numeric"><span>時間</span></label><label><input type="number" id="spGM" min="0" max="59" inputmode="numeric"><span>分</span></label></div></div>
+   <div class="dhm"><div class="dl">研究加速</div><div class="dr"><label><input type="number" id="spRD" min="0" inputmode="numeric"><span>日</span></label><label><input type="number" id="spRH" min="0" max="23" inputmode="numeric"><span>時間</span></label><label><input type="number" id="spRM" min="0" max="59" inputmode="numeric"><span>分</span></label></div></div>
+   <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/speedup.jpg" alt="加速の統計" loading="lazy"><p>バッグ右上のグラフボタン → 「加速」タブ。一般加速と研究加速の2つだけ使います。ゲームの表示どおり日・時間・分で入れてください（例：15日14時間26分 → 15・14・26、41日16分 → 41・0・16）。</p></details>
+  </div>
+  <h2 class="sec" style="margin-top:22px"><span>3</span>これから手に入る予定</h2>
+  <div class="grid2">
+   <label class="f">火晶深度探検などで入る微粒子<input type="number" id="evShard" min="0" inputmode="numeric"></label>
+   <label class="f">同じく入る鋼材<input type="number" id="evSteel" min="0" inputmode="numeric"></label>
+  </div>
+ </div>
+
+ <div>
+  <div class="furnace" aria-live="polite">
+   <svg class="flame" viewBox="0 0 100 130" aria-hidden="true"><path d="M50 4C62 34 88 46 88 80a38 38 0 0 1-76 0c0-20 12-30 18-44 4 14 10 18 14 18C40 36 42 20 50 4Z" fill="#ffd27a"/></svg>
+   <div class="lbl">足りない火晶微粒子</div>
+   <div class="big" id="rShort">0</div>
+   <div class="lbl" id="rShortSub"></div>
+   <div class="row">
+    <div class="pill"><span>火晶交換の回数</span><b id="rEx">0回</b><span id="rExDays"></span></div>
+    <div class="pill"><span>足りない火晶</span><b id="rFC">0</b><span id="rFCsub"></span></div>
+    <div class="pill"><span>足りない鋼材</span><b id="rSteel">0</b><span id="rSteelSub"></span></div>
+   </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h2 class="sec res">進め方の目安</h2>
+   <ul class="plan" id="plan"></ul>
+  </div>
+ </div>
+</div>
+
+<h2 class="sec" style="margin-top:32px"><span>4</span>研究の進み具合</h2>
+<p class="note" style="margin:-6px 0 12px">ゲーム画面の数字（4/8 など）の左側を入れてください。②③と⑤⑥はコストが同じなので、取り違えても結果は変わりません。項目をタップしたときに出る効果（HP・攻撃力・防御力など）で見分けてください。計算に入れたくない兵種はチェックを外してください。</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;max-width:860px"><details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/tree.jpg" alt="研究ツリーのレベル表示" loading="lazy"><p>戦争学園研究の画面。アイコン右下の「4/8」の左の数字を入れます。MAX と出ていればMAXボタン。</p></details><details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/post.jpg" alt="T11解放後の研究" loading="lazy"><p>T11（烈日〇兵）を解放すると、その上に治療・訓練・救急が出ます。「5/10」の左の数字を入れます。</p></details></div>
+<label class="chk" style="margin:-4px 0 10px"><input type="checkbox" id="post">T11解放後の研究（治療・訓練・救急 各Lv10）も計算に入れる</label>
+<div class="tree" id="tree"></div>
+
+<div class="card" style="margin-top:24px">
+ <h2 class="sec"><span>5</span>目標日<small>SVSなど</small></h2>
+ <div class="goalin">
+  <label class="f">イベント名<input type="text" id="goalName" placeholder="例：SVS" maxlength="30"></label>
+  <label class="f">目標日時（カレンダーから選択）<input type="datetime-local" id="goalAt"></label>
+ </div>
+ <div id="goalOut" class="goalout"></div>
+</div>
+
+<div class="card" style="margin-top:24px">
+ <h2 class="sec res">内訳</h2>
+ <div class="scroll"><table>
+  <thead><tr><th>項目</th><th>必要</th><th>所持＋予定</th><th>不足</th></tr></thead>
+  <tbody id="tbl"></tbody>
+ </table></div>
+ <p class="note">研究コスト（微粒子・鋼材）は各項目のレベルごとの公開データ、建設コストは添付の表（FC1→FC5で火晶2,270個）を使っています。研究の肉・研究時間は各項目のMAXまでの合計（WOS Atlas）を、その項目の微粒子の量でレベルごとに割り振った<b>目安</b>です。木＝肉、石炭＝肉÷5、鉄鉱＝肉÷20 で見積もっています。項目名と効果はゲーム内の表示（槍兵）で確認しています。②③と⑤⑥はそれぞれコストが同じです。分を時間に直すときは 26分＝0.4時間 のように入れてください。火晶→微粒子は1回10個→13個・1日200回まで、鋼材→微粒子は1回5,000→1個・1日20回までで計算しています。</p>
+</div>
+</div></main>
+<footer class="band" style="padding-top:0"><div class="wrap note" style="border-top:1px solid var(--line);padding-top:14px">
+ホワイトアウト・サバイバルの非公式ファンツールです。数値は公開データとゲーム内表示をもとにした目安で、ゲームのアップデートで変わることがあります。入力した内容は使っている人の端末（ブラウザ）にだけ保存され、ほかの人には見えません。<br>
+データ出典：<a href="https://wosatlas.com/ja/guides/war-academy-research-costs">WOS Atlas（戦争学園の研究コスト）</a>、<a href="https://wos.h5joy-games.com/fire-crystal-tech/helios-infantry/">Whiteout Survival Fire Crystal Tech</a>
+</div></footer>
+
+<div id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popT"><div class="sheet">
+ <h4 id="popT"></h4><p class="e" id="popE"></p>
+ <div class="r"><button type="button" data-p="0">0</button><button type="button" data-p="-1">−</button><input type="number" id="popIn" min="0" inputmode="numeric"><button type="button" data-p="1">＋</button><button type="button" data-p="max" style="font-size:14px">MAX</button></div>
+ <button type="button" class="ok" data-p="x">決定</button>
+</div></div>
+<script>
+{
+const NODES=[
+ {n:'① 烈焔戦隊',e:'出撃部隊容量',m:5,T:5+10/24,M:4.76,s:[16,25,41,68,102],t:[5,8,13,21,33]},
+ {n:'② Lv8の項目（殺傷力）',e:'兵種殺傷力',ln:'熾烈な突撃',m:8,T:24+11/24,M:23.1,s:[40,56,74,102,136,184,248,334],t:[10,14,18,25,34,46,62,83]},
+ {n:'③ Lv8の項目（HP）',e:'兵種HP',ln:'熾烈な鎧',m:8,T:24+11/24,M:23.1,s:[40,56,74,102,136,184,248,334],t:[10,14,18,25,34,46,62,83]},
+ {n:'④ 烈焔軍団',e:'集結容量',m:12,T:54+19/24,M:48.1,s:[83,102,125,150,184,225,276,334,418,502,602,744],t:[23,28,34,41,51,62,76,93,110,130,160,200]},
+ {n:'⑤ Lv12の項目（攻撃）',e:'兵種攻撃力',ln:'熾烈な戦矛',m:12,T:35+9/24,M:31.06,s:[54,66,81,97,118,145,178,216,270,324,388,480],t:[15,18,22,27,33,40,49,60,75,90,100,130]},
+ {n:'⑥ Lv12の項目（防御）',e:'兵種防御力',ln:'熾烈な加護',m:12,T:35+9/24,M:31.06,s:[54,66,81,97,118,145,178,216,270,324,388,480],t:[15,18,22,27,33,40,49,60,75,90,100,130]},
+ {n:'⑦ 烈日{T}（T11解放）',m:1,T:91+8/24,M:85,s:[2236],t:[1000]},
+ {n:'⑧ 烈日{T}治療',e:'治療の消費資源減少・攻撃力',m:10,T:114+2/24,M:135,s:[102,137,188,255,341,459,612,836,1122,1530],t:[30,40,55,75,100,130,180,240,330,450],post:1},
+ {n:'⑨ 烈日{T}訓練',e:'訓練の消費資源減少・出撃部隊容量',m:10,T:114+2/24,M:135,s:[102,137,188,255,341,459,612,836,1122,1530],t:[30,40,55,75,100,130,180,240,330,450],post:1},
+ {n:'⑩ 烈日{T}救急',e:'治療時間短縮・防御力',m:10,T:57+1/24,M:66.4,s:[51,68,94,127,170,229,306,418,561,765],t:[15,20,27,37,50,67,90,120,160,220],post:1}];
+NODES.forEach(n=>n.sum=n.s.reduce((x,y)=>x+y,0));
+const TROOPS=[{k:'inf',n:'盾兵',c:'var(--green)',img:'tree-inf2',hs:7.1,wide:1,pos:[[33.4,49.4],[43.4,25.6],[43.4,72.7],[53.5,49.4],[60.5,10.2],[60.5,88.6],[73.5,50.0],[84.5,13.6],[92.1,49.4],[84.5,85.2]],d:[5,8,8,12,12,12,0,0,0,0]},
+ {k:'lan',n:'槍兵',c:'var(--blue)',img:'tree-lan2',pos:[[49.0,31.4],[27.6,41.5],[69.9,41.5],[49.0,51.7],[14.3,58.5],[84.2,58.5],[49.5,71.6],[17.3,83.1],[49.0,91.0],[81.6,83.1]],d:[5,8,8,12,12,12,1,6,7,8]},
+ {k:'mar',n:'弓兵',c:'var(--orange)',img:'tree-mar2',pos:[[48.9,67.5],[26.6,56.9],[70.7,56.9],[48.9,46.6],[12.2,39.5],[85.1,39.5],[48.9,25.7],[16.0,13.7],[48.9,5.7],[81.9,13.7]],d:[5,8,8,12,12,12,1,5,5,6]}];
+// 建設：大レベル毎の1段階あたりコスト（肉,木,石炭,鉄鉱 M / 火晶 / 時間h）
+const BSTEP=[[36,36,7.2,1.8,71,43.2],[39,39,7.9,1.9,107,52.8],[41,41,8.2,2,126,57.6],[42,42,8.4,2.1,150,67.2]];
+const LV=[];for(let f=1;f<=5;f++){if(f===5){LV.push('FC5');break}LV.push('FC'+f);for(let i=1;i<=4;i++)LV.push('FC'+f+'-'+i)}
+const $=id=>document.getElementById(id);
+const SB=[['lab','建設：科学研究所（FC5）',3],['acad','建設：戦争学園（FC5）',2.5],['rink','島：スケートリンク',10],['spa','島：天然温泉（Lv5）',4],['ally','同盟：同盟科学技術',10],['st1','同盟：Lv1 技術工程ステーション',5],['st3','同盟：Lv3 技術工程ステーション',8],['labx','科学研究所（発展）',27.8],['jas','ジャセルの遠征スキル',15],['gov','王国：執政官スキル',10],['vice','王国：副執政官',10],['etc','その他（自分で入力）',0]];
+const DEF={bNow:0,bGoal:20,hShard:0,hFC:0,hSteel:0,speed:0,sb:{},post:true,spGD:0,spGH:0,spGM:0,spRD:0,spRH:0,spRM:0,hMeat:0,hWood:0,hCoal:0,hIron:0,evShard:0,evSteel:0,goalAt:'',goalName:'',
+ lv:Object.fromEntries(TROOPS.map(t=>[t.k,t.d.map(()=>0)])),on:{inf:true,lan:true,mar:true}};
+let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('warAcademyCalc3')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+const save=()=>{try{localStorage.setItem('warAcademyCalc3',JSON.stringify(S))}catch(e){}};
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const fmtK=n=>n>=1e6?(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':n>=1e4?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':fmt(n);
+const days=d=>{const m=Math.round(d*1440),D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;return (D?D+'日':'')+(H?H+'時間':'')+(M||(!D&&!H)?M+'分':'')};
+
+for(const id of ['bNow','bGoal'])$(id).innerHTML=LV.map((l,i)=>`<option value="${i}">${l}</option>`).join('');
+const nums=['hShard','hFC','hSteel','hMeat','hWood','hCoal','hIron','evShard','evSteel','spGD','spGH','spGM','spRD','spRH','spRM'];
+for(const id of ['bNow','bGoal',...nums]){$(id).value=S[id];$(id).addEventListener('input',()=>{S[id]=Math.max(0,parseFloat($(id).value)||0);calc()})}
+for(const id of ['goalAt','goalName']){$(id).value=S[id]||'';$(id).addEventListener('input',()=>{S[id]=$(id).value;calc()})}
+for(const id of ['post']){$(id).checked=S[id];$(id).addEventListener('change',()=>{S[id]=$(id).checked;calc()})}
+
+$('sbList').innerHTML=SB.map(([k,n,d])=>{const v=S.sb[k]||(S.sb[k]=[false,d]);return `<label class="sbr"><input type="checkbox" data-sb="${k}"${v[0]?' checked':''}><span>${n}</span><input type="number" data-sbv="${k}" value="${v[1]}" min="0" step="0.1" inputmode="decimal"><b>%</b></label>`}).join('');
+$('sbList').addEventListener('input',e=>{const c=e.target.dataset.sb,v=e.target.dataset.sbv;if(c)S.sb[c][0]=e.target.checked;if(v){S.sb[v][1]=Math.max(0,parseFloat(e.target.value)||0);if(v==='etc'||S.sb[v][1]>0){S.sb[v][0]=true;document.querySelector(`[data-sb="${v}"]`).checked=true}}calc()});
+$('tree').innerHTML=TROOPS.map(t=>`<div class="card troop${t.wide?' wide':''}" style="--c:${t.c}">
+ <h3>${t.n}<label class="chk" style="font-size:13px;min-height:0"><input type="checkbox" data-on="${t.k}">計算に入れる</label></h3>
+ ${t.img?`<div><div class="timg${t.wide?' wide':''}"><img src="img/${t.img}.jpg" alt="${t.n}の研究ツリー">${t.pos.map((p,i)=>`<button type="button" class="hot" data-open="${t.k}:${i}" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="${NODES[i].n.replace('{T}',t.n)}"><b id="h-${t.k}-${i}"></b></button>`).join('')}${(t.extra||[]).map(p=>`<button type="button" class="hot unk" data-unk="1" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="未対応の項目"><b>?</b></button>`).join('')}</div></div>${t.extra?'<p class="note" style="margin:6px 0 0">「?」の3つは盾兵だけにある項目で、コストのデータがまだないため計算に入っていません。</p>':''}<p class="note" style="margin:6px 0 4px">アイコンをタップするとレベルを入力できます。</p>`:''}
+ <details class="lst"${t.img?'':' open'}><summary>一覧で入力</summary>
+ ${NODES.map((n,i)=>`<div class="node" id="n-${t.k}-${i}"><div class="nm">${n.n.replace('{T}',t.n)}<small>最大 Lv${n.m}${n.e?'・'+n.e:''}${n.ln&&t.k==='lan'?'（'+n.ln+'）':''}</small></div>
+ <div class="step"><button type="button" data-t="${t.k}" data-i="${i}" data-d="-1" aria-label="${n.n.replace('{T}',t.n)} を下げる">−</button>
+ <output></output><button type="button" data-t="${t.k}" data-i="${i}" data-d="1" aria-label="${n.n.replace('{T}',t.n)} を上げる">＋</button>
+ <button type="button" class="mx" data-t="${t.k}" data-i="${i}" data-d="99">MAX</button></div></div>`).join('')}
+ </details>
+ <div class="rem" id="rem-${t.k}"></div></div>`).join('');
+const pop=$('pop');let cur=null;
+function openPop(k,i){cur=[k,i];const t=TROOPS.find(x=>x.k===k),n=NODES[i];
+ $('popT').textContent=n.n.replace('{T}',t.n).replace(/^(\S+) .*$/,(m,no)=>n.ln&&k==='lan'?no+' '+n.ln:m);$('popE').textContent='最大 Lv'+n.m+(n.e?'・'+n.e:'')+(n.ln&&k==='lan'?'（'+n.ln+'）':'');
+ $('popIn').max=n.m;$('popIn').value=S.lv[k][i];pop.hidden=false;$('popIn').focus();$('popIn').select()}
+function setPop(v){if(!cur)return;const n=NODES[cur[1]];v=Math.max(0,Math.min(n.m,Math.round(+v||0)));S.lv[cur[0]][cur[1]]=v;$('popIn').value=v;calc()}
+$('tree').addEventListener('click',e=>{if(e.target.closest('[data-unk]')){$('popT').textContent='この項目はまだ未対応です';$('popE').textContent='盾兵だけにある項目で、必要な微粒子・鋼材のデータがないため計算に入っていません。';cur=null;$('popIn').closest('.r').hidden=true;pop.hidden=false;return}
+ $('popIn').closest('.r').hidden=false;const b=e.target.closest('[data-open]');if(b){const [k,i]=b.dataset.open.split(':');openPop(k,+i)}});
+$('popIn').addEventListener('input',()=>setPop($('popIn').value));
+pop.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(e.target===pop||b&&b.dataset.p==='x'){pop.hidden=true;return}
+ if(!b)return;const n=NODES[cur[1]],v=S.lv[cur[0]][cur[1]],p=b.dataset.p;setPop(p==='max'?n.m:p==='0'?0:v+(+p))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true;if(e.key==='Enter'&&!pop.hidden)pop.hidden=true});
+$('tree').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
+ const a=S.lv[b.dataset.t],i=+b.dataset.i,d=+b.dataset.d;a[i]=Math.max(0,Math.min(NODES[i].m,a[i]+d));calc()});
+document.querySelectorAll('[data-on]').forEach(c=>{c.checked=S.on[c.dataset.on]!==false;c.addEventListener('change',()=>{S.on[c.dataset.on]=c.checked;calc()})});
+
+document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.type!=='number')return;
+ el.dataset.prev=el.value;el.value=''});
+document.addEventListener('focusout',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.type!=='number')return;
+ if(el.value===''){el.value=el.dataset.prev||0;el.dispatchEvent(new Event('input',{bubbles:true}))}});
+function calc(){
+ S.speed=Math.round(SB.reduce((a,[k])=>a+(S.sb[k]&&S.sb[k][0]?S.sb[k][1]:0),0)*10)/10;$('speedOut').textContent=S.speed+'%';
+ save();
+ // 研究
+ let rs=0,rt=0,rd=0,rm=0;
+ for(const t of TROOPS){let ts=0,tt=0,td=0,tm=0;
+  NODES.forEach((n,i)=>{const v=S.lv[t.k][i];const el=$(`n-${t.k}-${i}`);el.querySelector('output').textContent=v===n.m?'MAX':v+'/'+n.m;el.classList.toggle('done',v===n.m);
+   el.style.opacity=n.post&&!S.post?.45:1;
+   const h=document.getElementById(`h-${t.k}-${i}`);if(h){h.textContent=v===n.m?'MAX':v+'/'+n.m;h.className=v===n.m?'mx':v?'mid':'';h.parentNode.style.opacity=n.post&&!S.post?.45:1}
+   if(n.post&&!S.post)return;
+   for(let l=v;l<n.m;l++){ts+=n.s[l];tt+=n.t[l]*1000;td+=n.T*n.s[l]/n.sum;tm+=n.M*n.s[l]/n.sum}});
+  $('rem-'+t.k).textContent=ts?`残り 微粒子 ${fmt(ts)}・鋼材 ${fmtK(tt)}`:(S.post?'すべてMAX':'T11解放済み');
+  if(S.on[t.k]!==false){rs+=ts;rt+=tt;rd+=td;rm+=tm}}
+ // 建設
+ const a=+S.bNow,g=Math.max(+S.bNow,+S.bGoal);let b=[0,0,0,0,0,0];
+ for(let i=a;i<g;i++){const r=BSTEP[Math.floor(i/5)];b=b.map((x,j)=>x+r[j])}
+ // 所持＋予定
+ const haveS=S.hShard+S.evShard;
+ const haveT=S.hSteel+S.evSteel;
+ const shortS=Math.max(0,rs-haveS), ex=Math.ceil(shortS/13), exFC=ex*10;
+ const needFC=b[4]+exFC, shortFC=Math.max(0,needFC-S.hFC), shortT=Math.max(0,rt-haveT);
+ const exDays=Math.ceil(ex/200);
+ const resDays=rd/(1+S.speed/100);
+ const spDays=S.spGD+S.spGH/24+S.spGM/1440+S.spRD+S.spRH/24+S.spRM/1440, leftDays=Math.max(0,resDays-spDays);
+ $('rShort').textContent=fmt(shortS);
+ $('rShortSub').textContent=rs?`研究に必要 ${fmt(rs)}個 − 手持ち＋予定 ${fmt(haveS)}個`:'選んだ兵種の研究はすべて完了しています';
+ $('rEx').textContent=fmt(ex)+'回';$('rExDays').textContent=ex?`火晶 ${fmt(exFC)}個 → 最短 ${exDays}日`:'交換は不要';
+ $('rFC').textContent=fmt(shortFC);$('rFCsub').textContent=`建設 ${fmt(b[4])}＋交換 ${fmt(exFC)}`;
+ $('rSteel').textContent=fmtK(shortT);$('rSteelSub').textContent=`研究に ${fmtK(rt)} 必要`;
+ const rows=[['火晶微粒子（研究）',rs,haveS,shortS,fmt],['鋼材（研究）',rt,haveT,shortT,fmtK],
+  ['火晶（建設＋微粒子交換）',needFC,S.hFC,shortFC,fmt],
+  ...[['肉',b[0]+rm,S.hMeat],['木',b[1]+rm,S.hWood],['石炭',b[2]+rm/5,S.hCoal],['鉄鉱',b[3]+rm/20,S.hIron]].map(([k,n,h])=>[k+'（建設＋研究）',n*1e6,h*1e6,Math.max(0,n-h)*1e6,fmtK])];
+ $('tbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[4](r[1])}</td><td>${r[4](r[2])}</td><td class="${r[3]>0.0001?'short':'okv'}">${r[3]>0.0001?r[4](r[3]):'OK'}</td></tr>`).join('')
+  +`<tr><td>建設時間</td><td>${days(b[5]/24)}</td><td></td><td></td></tr><tr><td>研究時間（目安・速度${S.speed}%）</td><td>${days(resDays)}</td><td>${days(spDays)}</td><td class="${leftDays>0?'short':'okv'}">${leftDays>0?days(leftDays):'OK'}</td></tr>`;
+ // 目標日
+ {const o=$('goalOut');const at=S.goalAt?new Date(S.goalAt):null;
+  if(!at||isNaN(at)){o.innerHTML='<p class="note">日時を選ぶと、それまでに1日あたりどれだけ集めればよいかと、研究が間に合うかを表示します。</p>'}
+  else{const now=new Date(),rem=(at-now)/864e5,nm=(S.goalName||'目標日').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+   const W='日月火水木金土'[at.getDay()],ds=`${at.getMonth()+1}月${at.getDate()}日（${W}）${String(at.getHours()).padStart(2,'0')}:${String(at.getMinutes()).padStart(2,'0')}`;
+   if(rem<=0){o.innerHTML=`<div class="gcount">${nm} ${ds} は過ぎています</div>`}
+   else{const dd=Math.max(1,Math.ceil(rem)),exPD=Math.ceil(ex/dd),okEx=ex<=dd*200,okRes=leftDays<=rem,lack=leftDays-rem;
+    const tile=(k,v,n)=>`<div class="gt"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
+    o.innerHTML=`<div class="gcount">${nm} <span>${ds}</span> まで あと <b>${days(rem)}</b></div><div class="gtiles">`
+     +tile('1日あたりの微粒子',fmt(Math.ceil(shortS/dd))+'個',shortS?`火晶交換 ${fmt(exPD)}回/日 ${okEx?'<span class="ok">上限200回内でOK</span>':'<span class="ng">上限200回を超えます</span>'}`:'<span class="ok">足りています</span>')
+     +tile('1日あたりの火晶',fmt(Math.ceil(shortFC/dd))+'個',shortFC?`合計 ${fmt(shortFC)}個 不足`:'<span class="ok">足りています</span>')
+     +tile('1日あたりの鋼材',fmtK(Math.ceil(shortT/dd)),shortT?(shortT/dd<=79000?'<span class="ok">探検400（約79,000/日）で届く</span>':'<span class="ng">探検400（約79,000/日）では足りない</span>'):'<span class="ok">足りています</span>')
+     +tile('研究時間（加速込み）',days(leftDays),rs?(okRes?'<span class="ok">目標日までに間に合う</span>':`<span class="ng">加速があと ${days(lack)} 足りない</span>`):'<span class="ok">研究なし</span>')
+     +'</div><p class="note">日数は今から目標日時までで計算しています（交換回数は1日ごとにリセット）。研究時間は目安です。</p>'}}}
+ const p=[];
+ if(g>a)p.push(`建設：${LV[a]} → ${LV[g]} に火晶 ${fmt(b[4])}個、時間 ${days(b[5]/24)}（建設高速化なし）。`);
+ if(ex)p.push(`火晶を ${fmt(exFC)}個 微粒子に交換（${fmt(ex)}回）。1日200回までなので最短 ${exDays}日。SVS前にまとめて交換しておくと安心です。`);
+ else if(rs)p.push('微粒子は手持ちと予定分で足ります。');
+ if(shortT)p.push(`鋼材が ${fmtK(shortT)} 足りません。探検ステージ400で1日約79,000個なら約 ${Math.ceil(shortT/79000)}日分です。`);
+ if(shortFC)p.push(`火晶が ${fmt(shortFC)}個 足りません。鋼材→微粒子交換（5,000→1個、1日20回）は効率が悪いので最後の手段に。`);
+ if(rs)p.push(`研究時間は速度 ${S.speed}% で約 ${days(resDays)}（目安）。手持ちの一般加速＋研究加速 ${days(spDays)} を全部使うと、残り約 ${days(leftDays)}。技術工程ステーション・副執政官・ジャセルの遠征スキルを忘れずに。`);
+ if(!p.length)p.push('入力した範囲では足りないものはありません。');
+ $('plan').innerHTML=p.map(x=>`<li>${x}</li>`).join('');
+}
+calc();
+}
+</script>
+</body>
+</html>
