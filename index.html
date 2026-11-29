@@ -235,7 +235,7 @@ const TROOPS=[{k:'inf',n:'盾兵',c:'var(--green)',img:'tree-inf2',hs:7.1,wide:1
 const BSTEP=[[36,36,7.2,1.8,71,43.2],[39,39,7.9,1.9,107,52.8],[41,41,8.2,2,126,57.6],[42,42,8.4,2.1,150,67.2]];
 const LV=[];for(let f=1;f<=5;f++){if(f===5){LV.push('FC5');break}LV.push('FC'+f);for(let i=1;i<=4;i++)LV.push('FC'+f+'-'+i)}
 const $=id=>document.getElementById(id);
-const SB=[['lab','建設：科学研究所（FC5）',3],['acad','建設：戦争学園（FC5）',2.5],['rink','島：スケートリンク',10],['spa','島：天然温泉（Lv5）',4],['ally','同盟：同盟科学技術',10],['st1','同盟：Lv1 技術工程ステーション',5],['st3','同盟：Lv3 技術工程ステーション',8],['labx','科学研究所（発展）',27.8],['jas','ジャセルの遠征スキル',15],['gov','王国：執政官スキル',10],['vice','王国：副執政官',10],['etc','その他（自分で入力）',0]];
+const SB=[['lab','建設：科学研究所（FC5）',3],['acad','建設：戦争学園（FC5）',2.5],['rink','島：スケートリンク',10],['spa','島：天然温泉（Lv5）',4],['ally','同盟：同盟科学技術',10],['st1','同盟：Lv1 技術工程ステーション',5],['st3','同盟：Lv3 技術工程ステーション',8],['labx','科学研究所（発展）',27.8],['jas','ジャセルの遠征スキル',15],['gov','王国：執政官スキル',10],['vice','王国：副執政官',10],['agnes','専門家：アグネス（工程管理 Lv1〜5＝1〜5%）',5],['etc','その他（自分で入力）',0]];
 const DEF={bNow:0,bGoal:20,hShard:0,hFC:0,hSteel:0,speed:0,sb:{},post:true,spGD:0,spGH:0,spGM:0,spRD:0,spRH:0,spRM:0,hMeat:0,hWood:0,hCoal:0,hIron:0,evShard:0,evSteel:0,goalAt:'',goalName:'',
  lv:Object.fromEntries(TROOPS.map(t=>[t.k,t.d.map(()=>0)])),on:{inf:true,lan:true,mar:true}};
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('warAcademyCalc3')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
