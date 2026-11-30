@@ -62,6 +62,7 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .seg button.on{background:var(--fire);color:#fff}
 .qbtn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:0;background:var(--fire);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;vertical-align:middle;margin-left:4px;padding:0}
 .qpanel{margin:4px 0 8px}.qpanel img{display:block;width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line)}.qpanel p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.sbtop>div{flex:1}.spin{display:flex;align-items:center;gap:6px;flex:none !important}.spin input{width:110px !important;font-size:24px !important;font-weight:800;color:var(--fire)}.spin b{font-size:18px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
@@ -146,7 +147,8 @@ th{font-size:13px;color:var(--mute);font-weight:700}
    <label class="f">鋼材（個）<input type="number" id="hSteel" min="0" inputmode="numeric"></label>
    
    <details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/steel.jpg" alt="資源と加速統計の鋼材" loading="lazy"><p>鋼材：バッグ右上のグラフボタン → 「資源」タブの<b>鋼材の行の総資源</b>（赤枠）を入れます。個数で入力してください（69.75K → 69750、1.2M → 1200000）。</p></details>
-   <div class="sbx"><div class="sbtop"><div><div class="sbh">研究速度ボーナス（%）</div><small class="sub">使えるものにチェックすると自動で合計されます（数値は変更できます）</small></div><output id="speedOut" class="tot">0%</output></div><div class="sbh" style="margin-top:8px">研究速度の内訳</div><div id="sbList"></div></div>
+   <div class="sbx"><div class="sbtop"><div><div class="sbh">研究速度ボーナス（%） <button type="button" class="qbtn" data-q="spdh" aria-label="ゲームのどこを見る？">?</button></div><small class="sub">科学研究所のボーナス「研究速度」の<b>緑の数字</b>を入れてください（例：+83.0% → 83）</small></div><label class="spin"><input type="number" id="speed" min="0" step="0.1" inputmode="decimal" aria-label="研究速度ボーナス"><b>%</b></label></div>
+   <div class="qpanel" id="spdh" hidden><img src="img/labspeed.jpg" alt="科学研究所の研究速度ボーナス" loading="lazy"><p>街の科学研究所をタップ → ボーナスの「研究速度」の右側、緑色の数字（赤枠）がバフ合計です。</p></div></div>
    
    <div class="f"><span class="ul">肉<span class="seg" role="group" aria-label="肉の単位"><button type="button" data-u="hMeat" data-v="M">M</button><button type="button" data-u="hMeat" data-v="B">B</button></span></span><input type="number" id="hMeat" min="0" step="0.01" inputmode="decimal" aria-label="肉"></div>
    <div class="f"><span class="ul">木<span class="seg" role="group" aria-label="木の単位"><button type="button" data-u="hWood" data-v="M">M</button><button type="button" data-u="hWood" data-v="B">B</button></span></span><input type="number" id="hWood" min="0" step="0.01" inputmode="decimal" aria-label="木"></div>
@@ -241,7 +243,6 @@ const TROOPS=[{k:'inf',n:'盾兵',c:'var(--green)',img:'tree-inf2',hs:7.1,wide:1
 const BSTEP=[[36,36,7.2,1.8,71,43.2],[39,39,7.9,1.9,107,52.8],[41,41,8.2,2,126,57.6],[42,42,8.4,2.1,150,67.2]];
 const LV=[];for(let f=1;f<=5;f++){if(f===5){LV.push('FC5');break}LV.push('FC'+f);for(let i=1;i<=4;i++)LV.push('FC'+f+'-'+i)}
 const $=id=>document.getElementById(id);
-const SB=[['acad','建設：戦争学園（FC5）',2.5],['rink','島：スケートリンク',10],['spa','島：天然温泉（Lv5）',4],['ally','同盟：同盟科学技術',10],['st1','同盟：Lv1 技術工程ステーション',5],['st3','同盟：Lv3 技術工程ステーション',8],['labx','科学研究所（発展）',27.8],['jas','ジャセルの遠征スキル',15],['gov','王国：執政官スキル',10],['vice','王国：副執政官（通常10%・至高15%）',10],['agnes','専門家：アグネス（工程管理 Lv1〜5＝1〜5%）',5],['etc','その他（自分で入力）',0]];
 const DEF={bNow:0,bGoal:20,hShard:0,hFC:0,hSteel:0,speed:0,sb:{},post:true,spGD:0,spGH:0,spGM:0,spRD:0,spRH:0,spRM:0,hMeat:0,hWood:0,hCoal:0,hIron:0,evShard:0,evSteel:0,goalAt:'',goalName:'',
  lv:Object.fromEntries(TROOPS.map(t=>[t.k,t.d.map(()=>0)])),on:{inf:true,lan:true,mar:true}};
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('warAcademyCalc3')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
@@ -251,14 +252,12 @@ const fmtK=n=>n>=1e9?(n/1e9).toFixed(2).replace(/\.?0+$/,'')+'B':n>=1e6?(n/1e6).
 const days=d=>{const m=Math.round(d*1440),D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;return (D?D+'日':'')+(H?H+'時間':'')+(M||(!D&&!H)?M+'分':'')};
 
 for(const id of ['bNow','bGoal'])$(id).innerHTML=LV.map((l,i)=>`<option value="${i}">${l}</option>`).join('');
-const nums=['hShard','hFC','hSteel','hMeat','hWood','hCoal','hIron','evShard','evSteel','spGD','spGH','spGM','spRD','spRH','spRM'];
+const nums=['hShard','hFC','hSteel','speed','hMeat','hWood','hCoal','hIron','evShard','evSteel','spGD','spGH','spGM','spRD','spRH','spRM'];
 for(const id of ['bNow','bGoal',...nums]){$(id).value=S[id];$(id).addEventListener('input',()=>{S[id]=Math.max(0,parseFloat($(id).value)||0);calc()})}
 for(const id of ['goalAt','goalName']){$(id).value=S[id]||'';$(id).addEventListener('input',()=>{S[id]=$(id).value;calc()})}
 for(const id of ['post']){$(id).checked=S[id];$(id).addEventListener('change',()=>{S[id]=$(id).checked;calc()})}
 
-$('sbList').innerHTML=SB.map(([k,n,d])=>{const v=S.sb[k]||(S.sb[k]=[false,d]);return `<label class="sbr"><input type="checkbox" data-sb="${k}"${v[0]?' checked':''}><span>${n}${k==='labx'?' <button type="button" class="qbtn" data-q="labxh" aria-label="ゲームのどこを見る？">?</button>':''}</span><input type="number" data-sbv="${k}" value="${v[1]}" min="0" step="0.1" inputmode="decimal"><b>%</b></label>`+(k==='labx'?`<div class="qpanel" id="labxh" hidden><img src="img/labx.jpg" alt="テクノロジー強化一覧の研究速度" loading="lazy"><p>科学研究所 → テクノロジー強化一覧の「発展」にある<b>研究速度</b>（赤枠）の数字を入れてください（例：+23.50% → 23.5）。</p></div>`:'')}).join('');
-$('sbList').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.preventDefault();const p=$(q.dataset.q);p.hidden=!p.hidden});
-$('sbList').addEventListener('input',e=>{const c=e.target.dataset.sb,v=e.target.dataset.sbv;if(c)S.sb[c][0]=e.target.checked;if(v){S.sb[v][1]=Math.max(0,parseFloat(e.target.value)||0);if(v==='etc'||S.sb[v][1]>0){S.sb[v][0]=true;document.querySelector(`[data-sb="${v}"]`).checked=true}}calc()});
+document.querySelector('.sbx').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.preventDefault();const p=$(q.dataset.q);p.hidden=!p.hidden});
 $('tree').innerHTML=TROOPS.map(t=>`<div class="card troop${t.wide?' wide':''}" style="--c:${t.c}">
  <h3>${t.n}<label class="chk" style="font-size:13px;min-height:0"><input type="checkbox" data-on="${t.k}">計算に入れる</label></h3>
  ${t.img?`<div><div class="timg${t.wide?' wide':''}"><img src="img/${t.img}.jpg" alt="${t.n}の研究ツリー">${t.pos.map((p,i)=>`<button type="button" class="hot" data-open="${t.k}:${i}" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="${NODES[i].n.replace('{T}',t.n)}"><b id="h-${t.k}-${i}"></b></button>`).join('')}${(t.extra||[]).map(p=>`<button type="button" class="hot unk" data-unk="1" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="未対応の項目"><b>?</b></button>`).join('')}</div></div>${t.extra?'<p class="note" style="margin:6px 0 0">「?」の3つは盾兵だけにある項目で、コストのデータがまだないため計算に入っていません。</p>':''}<p class="note" style="margin:6px 0 4px">アイコンをタップするとレベルを入力できます。</p>`:''}
@@ -292,7 +291,6 @@ const inM=k=>S[k]*((S.u&&S.u[k])==='B'?1000:1);
 function paintU(){document.querySelectorAll('[data-u]').forEach(b=>{const on=((S.u&&S.u[b.dataset.u])||'M')===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;S.u=S.u||{};S.u[b.dataset.u]=b.dataset.v;paintU();calc()});
 function calc(){
- S.speed=Math.round(SB.reduce((a,[k])=>a+(S.sb[k]&&S.sb[k][0]?S.sb[k][1]:0),0)*10)/10;$('speedOut').textContent=S.speed+'%';
  save();
  // 研究
  let rs=0,rt=0,rd=0,rm=0;
