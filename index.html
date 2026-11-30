@@ -349,7 +349,9 @@ function calc(){
  if(!p.length)p.push('入力した範囲では足りないものはありません。');
  $('plan').innerHTML=p.map(x=>`<li>${x}</li>`).join('');
  // アンケートフォーム（同じサイトの /knt/form/）へ自動入力するための計算結果
- try{const on=TROOPS.filter(t=>S.on[t.k]!==false);
+ try{const sig=o=>JSON.stringify([+o.bNow,o.lv,o.hShard,o.hFC,o.hSteel,o.hMeat,o.hWood,o.hCoal,o.hIron,o.goalAt||'']);
+  if(sig(S)===sig(DEF))throw 0; // まだ何も入力していない
+  const on=TROOPS.filter(t=>S.on[t.k]!==false);
   const unlocked=on.length&&on.every(t=>NODES.every((n,i)=>n.post||S.lv[t.k][i]===n.m)),prog=TROOPS.some(t=>S.lv[t.k].some(v=>v>0));
   const at=S.goalAt?new Date(S.goalAt):null,rem=at&&!isNaN(at)?(at-new Date())/864e5:null;
   const shortRes=[['肉',b[0]+rm,inM('hMeat')],['木',b[1]+rm,inM('hWood')],['石炭',b[2]+rm/5,inM('hCoal')],['鉄鉱',b[3]+rm/20,inM('hIron')]].filter(([k,n,h])=>n-h>0.0001).map(x=>x[0]);
