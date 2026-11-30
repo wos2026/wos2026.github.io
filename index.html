@@ -348,6 +348,16 @@ function calc(){
  if(rs)p.push(`研究時間は速度 ${S.speed}% で約 ${days(resDays)}（目安）。手持ちの一般加速＋研究加速 ${days(spDays)} を全部使うと、残り約 ${days(leftDays)}。技術工程ステーション・副執政官・ジャセルの遠征スキルを忘れずに。`);
  if(!p.length)p.push('入力した範囲では足りないものはありません。');
  $('plan').innerHTML=p.map(x=>`<li>${x}</li>`).join('');
+ // アンケートフォーム（同じサイトの /knt/form/）へ自動入力するための計算結果
+ try{const on=TROOPS.filter(t=>S.on[t.k]!==false);
+  const unlocked=on.length&&on.every(t=>NODES.every((n,i)=>n.post||S.lv[t.k][i]===n.m)),prog=TROOPS.some(t=>S.lv[t.k].some(v=>v>0));
+  const at=S.goalAt?new Date(S.goalAt):null,rem=at&&!isNaN(at)?(at-new Date())/864e5:null;
+  const shortRes=[['肉',b[0]+rm,inM('hMeat')],['木',b[1]+rm,inM('hWood')],['石炭',b[2]+rm/5,inM('hCoal')],['鉄鉱',b[3]+rm/20,inM('hIron')]].filter(([k,n,h])=>n-h>0.0001).map(x=>x[0]);
+  localStorage.setItem('warAcademyResult',JSON.stringify({v:1,savedAt:Date.now(),level:LV[+S.bNow],
+   t11:unlocked?'解放済み':prog?'研究中':'まだ始めていない',
+   goalAt:rem!=null?S.goalAt:'',inTime:rem==null?'':!rs?'研究が残っていない':leftDays<=rem?'目標日までに間に合う':'加速が足りない',
+   lack:rem==null?'':(rs&&leftDays>rem?days(leftDays-rem):'0'),
+   shard:fmt(shortS),fc:fmt(shortFC),steel:shortT?fmtK(shortT):'0',res:shortRes.length?shortRes:['全部足りている']}))}catch(e){}
 }
 paintU();calc();
 }
