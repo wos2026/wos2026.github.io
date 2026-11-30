@@ -26,6 +26,7 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:
 header p{margin:0;opacity:.88;max-width:62ch}
 h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.tosv{display:flex;flex-direction:column;align-items:center;gap:2px;margin:24px 0 0;padding:16px 18px;border-radius:14px;background:linear-gradient(90deg,#1f5f8f,#3d8fe0);color:#fff;text-decoration:none;box-shadow:0 3px 0 #14406a;text-align:center}.tosv b{font-size:18px}.tosv small{font-size:12px;opacity:.9}.tosv:active{transform:translateY(2px);box-shadow:0 1px 0 #14406a}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}.sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#8e1b12,#d62d1f 70%,#ef6a2e);color:#fff;font-size:19px;font-weight:800;box-shadow:0 3px 0 #5a120c}
 .sec span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#b8261a;font-size:17px;flex:none}
 .sec small{font-size:13px;font-weight:700;background:#0003;padding:2px 8px;border-radius:999px}
@@ -209,6 +210,8 @@ th{font-size:13px;color:var(--mute);font-weight:700}
  <div id="goalOut" class="goalout"></div>
 </div>
 
+<a class="tosv" id="toSurvey" href="/knt/form/index.html?id=LTGtZdNZ"><b id="toSurveyT">英雄育成アンケートへ</b><small>計算結果がアンケートに自動で入ります</small></a>
+
 <div class="card" style="margin-top:24px">
  <h2 class="sec res">内訳</h2>
  <div class="scroll"><table>
@@ -366,6 +369,8 @@ function calc(){
    shard:fmt(shortS),fc:fmt(shortFC),steel:shortT?fmtK(shortT):'0',res:shortRes.length?shortRes:['全部足りている']}))}catch(e){}
 }
 paintU();calc();
+// 最後に開いた英雄育成アンケート（同じサイトの /knt/form/）へ戻るボタン
+try{const l=JSON.parse(localStorage.getItem('wosFormLast')||'null');if(l&&/^\/knt\/form\/index\.html\?id=[A-Za-z0-9]{6,20}$/.test(l.path)){$('toSurvey').href=l.path;if(l.title)$('toSurveyT').textContent='「'+l.title+'」へ'}}catch(e){}
 }
 </script>
 </body>
