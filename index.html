@@ -63,6 +63,12 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .qbtn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:0;background:var(--fire);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;vertical-align:middle;margin-left:4px;padding:0}
 .qpanel{margin:4px 0 8px}.qpanel img{display:block;width:100%;max-width:420px;border-radius:12px;border:1px solid var(--line)}.qpanel p{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .sbtop>div{flex:1}.spin{display:flex;align-items:center;gap:6px;flex:none !important}.spin input{width:110px !important;font-size:24px !important;font-weight:800;color:var(--fire)}.spin b{font-size:18px}
+.troop h3{margin:-18px -18px 12px;padding:12px 14px;background:var(--c);border-radius:14px 14px 0 0;color:#fff;font-size:22px;font-weight:800}
+.troop{border-top:0;overflow:hidden}
+.incl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 10px;border-radius:999px;background:#fff;color:#333;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 2px 0 #0003}
+.incl input{width:26px;height:26px;accent-color:#18864a;margin:0}
+.incl:has(input:not(:checked)){background:#ffffffaa;color:#666}
+.troop h3 .tn{font-size:24px;font-weight:800;letter-spacing:.05em;text-shadow:0 1px 2px #0004}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
@@ -259,7 +265,7 @@ for(const id of ['post']){$(id).checked=S[id];$(id).addEventListener('change',()
 
 document.querySelector('.sbx').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.preventDefault();const p=$(q.dataset.q);p.hidden=!p.hidden});
 $('tree').innerHTML=TROOPS.map(t=>`<div class="card troop${t.wide?' wide':''}" style="--c:${t.c}">
- <h3>${t.n}<label class="chk" style="font-size:13px;min-height:0"><input type="checkbox" data-on="${t.k}">計算に入れる</label></h3>
+ <h3><span class="tn">${t.n}</span><label class="incl"><input type="checkbox" data-on="${t.k}"><span>計算に入れる</span></label></h3>
  ${t.img?`<div><div class="timg${t.wide?' wide':''}"><img src="img/${t.img}.jpg" alt="${t.n}の研究ツリー">${t.pos.map((p,i)=>`<button type="button" class="hot" data-open="${t.k}:${i}" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="${NODES[i].n.replace('{T}',t.n)}"><b id="h-${t.k}-${i}"></b></button>`).join('')}${(t.extra||[]).map(p=>`<button type="button" class="hot unk" data-unk="1" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="未対応の項目"><b>?</b></button>`).join('')}</div></div>${t.extra?'<p class="note" style="margin:6px 0 0">「?」の3つは盾兵だけにある項目で、コストのデータがまだないため計算に入っていません。</p>':''}<p class="note" style="margin:6px 0 4px">アイコンをタップするとレベルを入力できます。</p>`:''}
  <details class="lst"${t.img?'':' open'}><summary>一覧で入力</summary>
  ${NODES.map((n,i)=>`<div class="node" id="n-${t.k}-${i}"><div class="nm">${n.n.replace('{T}',t.n)}<small>最大 Lv${n.m}${n.e?'・'+n.e:''}${n.ln&&t.k==='lan'?'（'+n.ln+'）':''}</small></div>
