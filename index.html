@@ -70,6 +70,10 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .incl input{width:26px;height:26px;accent-color:#18864a;margin:0}
 .incl:has(input:not(:checked)){background:#ffffffaa;color:#666}
 .troop h3 .tn{font-size:24px;font-weight:800;letter-spacing:.05em;text-shadow:0 1px 2px #0004}
+.howto{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;background:var(--card)}
+.howh{font-weight:800;font-size:17px;margin-bottom:8px}
+.howto img{display:block;width:100%;max-width:900px;height:auto;border-radius:8px}
+.howto p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%;text-align:right}
@@ -196,6 +200,7 @@ th{font-size:13px;color:var(--mute);font-weight:700}
 </div>
 
 <h2 class="sec" style="margin-top:32px"><span>4</span>研究の進み具合</h2>
+<div class="howto"><div class="howh">研究レベルの入れ方</div><img src="img/howto.jpg" alt="アイコンをタップ→レベルを入れて決定→アイコンに反映"><p>ゲーム画面と同じツリーのアイコンをタップすると入力画面が開きます。ゲームの「4/8」の左の数字を入れて「決定」。MAXならMAXボタンを押すだけです。</p></div>
 <p class="note" style="margin:-6px 0 12px">ゲーム画面の数字（4/8 など）の左側を入れてください。②③と⑤⑥はコストが同じなので、取り違えても結果は変わりません。項目をタップしたときに出る効果（HP・攻撃力・防御力など）で見分けてください。計算に入れたくない兵種はチェックを外してください。</p>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;max-width:860px"><details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/tree.jpg" alt="研究ツリーのレベル表示" loading="lazy"><p>戦争学園研究の画面。アイコン右下の「4/8」の左の数字を入れます。MAX と出ていればMAXボタン。</p></details><details class="hint"><summary>ゲームのどこを見る？</summary><img src="img/post.jpg" alt="T11解放後の研究" loading="lazy"><p>T11（烈日〇兵）を解放すると、その上に治療・訓練・救急が出ます。「5/10」の左の数字を入れます。</p></details></div>
 <label class="chk" style="margin:-4px 0 10px"><input type="checkbox" id="post">T11解放後の研究（治療・訓練・救急 各Lv10）も計算に入れる</label>
@@ -269,7 +274,7 @@ for(const id of ['post']){$(id).checked=S[id];$(id).addEventListener('change',()
 document.querySelector('.sbx').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(!q)return;e.preventDefault();const p=$(q.dataset.q);p.hidden=!p.hidden});
 $('tree').innerHTML=TROOPS.map(t=>`<div class="card troop${t.wide?' wide':''}" style="--c:${t.c}">
  <h3><span class="tn">${t.n}</span><label class="incl"><input type="checkbox" data-on="${t.k}"><span>計算に入れる</span></label></h3>
- ${t.img?`<div><div class="timg${t.wide?' wide':''}"><img src="img/${t.img}.jpg" alt="${t.n}の研究ツリー">${t.pos.map((p,i)=>`<button type="button" class="hot" data-open="${t.k}:${i}" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="${NODES[i].n.replace('{T}',t.n)}"><b id="h-${t.k}-${i}"></b></button>`).join('')}${(t.extra||[]).map(p=>`<button type="button" class="hot unk" data-unk="1" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="未対応の項目"><b>?</b></button>`).join('')}</div></div>${t.extra?'<p class="note" style="margin:6px 0 0">「?」の3つは盾兵だけにある項目で、コストのデータがまだないため計算に入っていません。</p>':''}<p class="note" style="margin:6px 0 4px">アイコンをタップするとレベルを入力できます。</p>`:''}
+ ${t.img?`<div><div class="timg${t.wide?' wide':''}"><img src="img/${t.img}.jpg" alt="${t.n}の研究ツリー">${t.pos.map((p,i)=>`<button type="button" class="hot" data-open="${t.k}:${i}" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="${NODES[i].n.replace('{T}',t.n)}"><b id="h-${t.k}-${i}"></b></button>`).join('')}${(t.extra||[]).map(p=>`<button type="button" class="hot unk" data-unk="1" style="left:${p[0]}%;top:${p[1]}%;width:${t.hs||15}%" aria-label="未対応の項目"><b>?</b></button>`).join('')}</div></div>${t.extra?'<p class="note" style="margin:6px 0 0">「?」の3つは盾兵だけにある項目で、コストのデータがまだないため計算に入っていません。</p>':''}`:''}
  <details class="lst"${t.img?'':' open'}><summary>一覧で入力</summary>
  ${NODES.map((n,i)=>`<div class="node" id="n-${t.k}-${i}"><div class="nm">${n.n.replace('{T}',t.n)}<small>最大 Lv${n.m}${n.e?'・'+n.e:''}${n.ln&&t.k==='lan'?'（'+n.ln+'）':''}</small></div>
  <div class="step"><button type="button" data-t="${t.k}" data-i="${i}" data-d="-1" aria-label="${n.n.replace('{T}',t.n)} を下げる">−</button>
