@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同盟通知メーカー</title>
+<style>
+/* VOICE: 同盟のR4が毎週さっと使う道具。迷わず、速く。
+   IDEA: ゲーム内チャットの通知カードそのものを作る編集台
+   PICTURE: タップで記号が切り替わる表と、ずれない吹き出しプレビュー
+   COLOUR and TYPE: ゲームの紺の夜空、氷色の枠 / M PLUS Rounded 1c
+   LAYOUT: 上から 型→タイトル→表→凡例→説明→プレビューとコピー */
+:root{color-scheme:dark;--bg:#0b1a33;--card:#15305a;--line:#3d6aa8;--ice:#cfe6ff;--ink:#eef5ff;--mute:#9db7da;--acc:#6fb6ff;--warn:#ffcf6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:20px 14px 130px}
+h1{font-size:26px;line-height:1.1;margin:4px 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--ice)}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d2244;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#1d4078;color:var(--ink);min-height:44px;padding:0 12px}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.warn{color:var(--warn);font-size:13px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+</head>
+<body>
+<div class="wrap">
+<h1>同盟通知メーカー</h1>
+<p class="sub">マスをタップすると ー → ◎ → ◯ → ＊ → △ の順に変わります。すべての行を吹き出しの幅（全角16文字）ぴったりにそろえるので、改行が消えても折り返しで表の形が保たれ、1通で、ゲームのチャットで折り返しや改行の消失が起きないようにします。</p>
+
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0d2244;padding:5px;border-radius:12px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;color:var(--mute);font-weight:800;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ice);color:#0b1a33}
+.lbl{font-size:13px;color:var(--mute);margin:12px 0 6px}
+</style>
+<style>
+.tpl{display:flex;flex-wrap:wrap;gap:8px}
+.tpl button{flex:1 1 140px;font-size:14px}
+.mine{display:grid;gap:6px;margin-top:8px}
+.mine div{display:flex;gap:6px;align-items:center}
+.mine span{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mine button{min-height:40px;font-size:13px}
+.row2{display:flex;gap:8px}.row2 input{flex:1}
+.ok{color:#8fe3b5;font-size:13px;margin:8px 0 0}
+</style>
+<div class="card">
+  <h2>テンプレート</h2>
+  <p class="hint" style="margin-top:0">選ぶと中身が下に読み込まれ、そのまま修正できます。</p>
+  <div class="tpl" id="builtin"></div>
+  <div class="lbl">自分のテンプレート</div>
+  <div class="row2"><input id="tname" placeholder="名前（例：KNT 大作戦 12月）"><button id="tsave">今の内容を保存</button></div>
+  <div class="mine" id="mine"></div>
+  <div class="lbl">チャットの通知を貼り付けて読み込む</div>
+  <textarea id="paste" rows="4" placeholder="ゲームでコピーした通知文をここに貼り付け"></textarea>
+  <div class="tools"><button id="import">貼り付けた通知を読み込む</button><button id="undo" hidden>読み込む前に戻す</button></div>
+  <p class="ok" id="tmsg" hidden></p>
+</div>
+
+<div class="card">
+  <h2>パターン</h2>
+  <div class="seg" id="mode" style="grid-template-columns:repeat(3,1fr)">
+    <button data-m="table">一覧表のみ</button>
+    <button data-m="notes">一覧表＋説明</button>
+    <button data-m="text">説明のみ</button>
+  </div>
+  <div class="lbl">列の見出し</div>
+  <div class="seg" id="cols">
+    <button data-c="day">日数（１〜７）</button>
+    <button data-c="week">曜日（月〜土）</button>
+  </div>
+  <div class="lbl">改行対策（お試し）</div>
+  <div class="seg" id="lead">
+    <button data-l="0">なし（折り返しで並べる）</button>
+    <button data-l="1">行頭に半角スペース</button>
+  </div>
+  <p class="hint">12行目以降の改行が消える対策として「行の頭に半角スペースを入れると改行が効く」という情報があります。こちらを選んで一度ゲームに貼り、表がそろうか確かめてください。</p>
+
+
+</div>
+
+<div class="card">
+  <h2>タイトル（何行でもOK）</h2>
+  <textarea id="title" rows="2" data-ins></textarea>
+  <div class="lbl">表のすぐ上の飾り（1行・空欄でもOK）</div>
+  <input id="decoTop" data-ins placeholder="例：＝＝＝＝＝＝　❄　＝＝＝＝＝＝">
+  <div class="lbl">表のすぐ下の飾り（1行・空欄でもOK）</div>
+  <input id="decoBot" data-ins>
+</div>
+
+<style>
+.gridwrap{overflow-x:auto}
+.grid{display:grid;gap:4px;align-items:center;min-width:330px}
+.grid .hd{text-align:center;font-weight:800;color:var(--ice);font-size:14px}
+.grid .lb{padding:6px;font-size:15px}
+.cell{min-height:42px;padding:0;font-size:20px;background:#0d2244;border-radius:8px}
+.cell.e{color:var(--mute);font-size:16px}
+.del{flex:1;min-height:36px;padding:0;font-size:14px;background:transparent;border-color:transparent;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools button{flex:1 1 auto;font-size:14px}
+</style>
+<style>
+.pchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.pchips button{flex:none;min-height:36px;font-size:13px;border-radius:18px;background:#0d2244}
+.pchips button[aria-pressed=true]{background:var(--ice);color:#0b1a33;font-weight:800}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pal button{min-height:40px;font-size:16px;background:#0d2244;padding:0 10px;max-width:100%;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.tgt{font-size:13px;color:var(--ice);margin:4px 0 0}
+</style>
+<div class="card">
+  <h2>アスキーアート・記号</h2>
+  <p class="hint" style="margin-top:0">入れたい欄（タイトル・飾り・説明・記号）をタップしてから、下の飾りをタップすると挿入されます。絵文字の飾りはタイトルや「表のすぐ上の飾り」に入れるのがおすすめです（表の中や下に入れると、ずれや折り返しの原因になります）。</p>
+  <p class="tgt" id="tgt">挿入先：表のすぐ上の飾り</p>
+  <div class="pchips" id="pcat"></div>
+  <div class="pal" id="pal"></div>
+  <div class="lbl">ほかのサイトの飾りを使う</div>
+  <p class="hint" style="margin-top:0"><a href="https://www.wosbot.com/ascii-art" style="color:var(--acc)">WOSBOTのアスキーアート集</a>でコピーして、上の欄に長押しで貼り付けてください。絵文字や細い記号は幅がまちまちなので、貼ったら一度ゲームで表示を確かめるのがおすすめです。</p>
+</div>
+
+<div class="card" id="tableCard">
+  <h2>一覧表</h2>
+  <div class="gridwrap"><div class="grid" id="grid"></div></div>
+  <p class="hint">項目名は全角2文字分までが安全です（７列のとき）。カタカナが長いときは自動で半角にします（ペット→ﾍﾟｯﾄ、ミスリル→ﾐｽﾘﾙ）。</p>
+  <p class="warn" id="wide" hidden></p>
+  <div class="tools">
+    <button id="add">＋ 行を追加</button>
+    <button id="clear">全部「ー」にする</button>
+    <button id="sample">見本に戻す</button>
+  </div>
+</div>
+
+<div class="card" id="legendCard">
+  <h2>記号と説明（左の記号も変えられます・表で使った記号だけ載ります）</h2>
+  <div style="display:grid;gap:8px" id="legend"></div>
+  <p class="hint">表のマスに使える記号：◎ ◯ ＊ △ ● ◆ ◇ ■ □ ▲ ▼ ☆ ★ ※ ×（ゲームで幅がそろう記号だけ）</p>
+  <p class="warn" id="symwarn" hidden>⚠\uFE0F その記号は表に入れると列がずれるので使えません。上の一覧から選んでください。</p>
+</div>
+
+<div class="card" id="notesCard" hidden>
+  <h2>追記説明</h2>
+  <textarea id="notes" rows="5" data-ins></textarea>
+  <p class="hint">表の下に続けて入ります。絵文字は幅が変わってずれやすいので、◎◯＊△※などの記号がおすすめです。</p>
+</div>
+
+<style>
+.zl{font-size:12px;color:var(--warn);border-top:1px dashed var(--warn);margin:6px 0;padding-top:4px;white-space:normal}
+.mlab{font-size:13px;color:var(--mute);margin:0 0 4px}
+.bubble{background:#1b3a66;border:2px solid #2fa37a;border-radius:16px;padding:14px 16px;overflow-x:auto}
+pre{white-space:pre;margin:0;font:16px/1.65 "M PLUS Rounded 1c",system-ui,sans-serif;color:#f2f6ff}
+.bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 14px max(14px,env(safe-area-inset-bottom))}
+.bar div{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar button{flex:1;padding:0 6px;min-height:54px;font-size:18px;font-weight:800;background:var(--ice);color:#0b1a33;border:0}
+.cnt{color:var(--mute);font-size:13px;white-space:nowrap}
+</style>
+<div class="card">
+  <h2>プレビュー（この文がコピーされます）</h2>
+  
+  <p class="warn" id="zonewarn" hidden></p>
+  <div id="out" style="display:grid;gap:12px"></div>
+</div>
+</div>
+<div class="bar"><div id="btns"></div></div>
+
+<script>
+{
+const DSYM=['ー','◎','◯','＊','△'];
+const SAFE=[...'◎◯＊△●◆◇■□▲▼☆★※×'];
+const SYMS=()=>(st.sym&&st.sym.length===5?st.sym:DSYM);
+const PAL={
+ '区切り線':['＝＝＝＝＝＝　❄　＝＝＝＝＝＝','＝＝＝＝＝　★　＝＝＝＝＝','＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝','◆◇◆◇◆◇◆◇◆◇◆◇◆◇','★☆★☆★☆★☆★☆★☆★☆','▼▽▼▽▼▽▼▽▼▽▼▽▼▽','・・・・・・・・・・・・・・・・'],
+ '雪と冬':['❄','❅','❆','☃','⛄','❄❅❆❄❅❆❄❅❆❄❅❆','❄　同盟大作戦　❄','＊。＊。❄。＊。＊','☃　❄　☃　❄　☃'],
+ '王冠と星':['♔','♕','♛','👑','★','☆','✦','✧','✪','⚜','♛　Ｒ４　♛','👑　Ｒ５　👑','★彡　　彡★'],
+ '戦闘':['⚔','🛡','🏹','🔥','💥','⚔　開戦　⚔','🔥　集結　🔥','⚔　全員参加　⚔'],
+ '囲み':['【　】','『　』','〖　〗','《　》','≪　≫','「　」','〔　〕','⟦　⟧'],
+ '1文字記号':['◎','◯','●','◆','◇','■','□','▲','△','▼','☆','★','✓','✕','※','→','⇒','♪','♡','♥','＊','ー','－','×'],
+ '罫線と枠':['┏','┓','┗','┛','┣','┫','┃','━','凸','凹','〜','┏━━━━━━━━━━━━━━┓','┗━━━━━━━━━━━━━━┛'],
+ '図形':['■','◆','◇','★','☆','〇','◎','▽','▼','♠','♣','♥','♦'],
+ '矢印':['⇒','⇔','⇧','⇩','➢','➣','➤','➥','➦','➧'],
+ '顔文字':['(*ˊᵕˋ*)','(๑•̀ㅂ•́)و✧','ヾ(＊´∀｀＊)ﾉ','(・∀・)','m(_ _)m','(｀・ω・´)ゞ','(*´ω｀*)','٩(ˊᗜˋ*)و']
+};
+const KEY='alliance-notice-v10';
+const KEEP=11; // ゲームが改行を残すのは11行目まで
+const ZSAFE=/[\u3000-\u303F\u3040-\u30FF\u4E00-\u9FFF\uFF01-\uFF5E◎◯※]/;
+const MAXW=16; // 吹き出し1行に収まる全角文字数（実機で17文字目が折り返し）
+
+const HEAD={day:{corner:'日数',cols:['１','２','３','４','５','６','７']},week:{corner:'曜日',cols:['月','火','水','木','金','土']}};
+const SAMPLE_DAY={
+  mode:'notes',colType:'day',maxl:11,
+  title:'同盟大作戦with軍備・士官\n行商・ダイヤは毎日◯',
+  rows:[
+    ['火晶','1100112'],['加速','1100112'],['採集','2020000'],['欠片','3100021'],['領装','3300111'],
+    ['専門','1100000'],['宝石','0011022'],['ペット','0020022'],['英装','0031311'],['訓練','0031000']
+  ],
+  legend:{'1':'軍備＆士官とかぶってるもの','2':'同盟大作戦のみのもの','3':'軍備＆士官のみのもの','4':''},
+  notes:'※7日目は6日目の続き。半日のみ'
+};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const SAMPLE_WEEK={
+  mode:'notes',colType:'week',
+  title:'同盟大作戦（日曜２１時まで）',
+  rows:[['火晶','110011'],['建研加速','110011'],['訓練昇格','003100'],['領主装備','330011'],['領主宝石','001102'],['英雄欠片','310002'],
+    ['エナ石','003131'],['ミスリル','003131'],['専用装備','003131'],['ペット','002002'],['専門家','110002'],['採集','202000']],
+  legend:{'1':'大作戦と軍備or士官の両方','2':'同盟大作戦のみ','3':'軍備or士官のみ','4':''},
+  notes:'※訓練加速は４日目木曜がおすすめ\n※ダイヤ消費は同盟大作戦中は毎日ポイント付きます\n※キャラバンは出発は日曜朝８時５９分まで、略奪は日曜１３時までです。'
+};
+const blank=t=>{const o=clone(t);o.rows.forEach(r=>r[1]=r[1].replace(/./g,'0'));return o;};
+const BUILTIN=[['曜日版（６列）',SAMPLE_WEEK],['曜日版・空の表',blank(SAMPLE_WEEK)]];
+const SAMPLE=SAMPLE_WEEK;
+let st=clone(SAMPLE);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.rows))st=s;}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ncols=()=>HEAD[st.colType].cols.length;
+
+// 英数字は全角に。半角カナはそのまま（ゲーム内でちょうど半分の幅）
+const FK='ァアィイゥウェエォオカキクケコサシスセソタチッツテトナニヌネノハヒフヘホマミムメモャヤュユョヨラリルレロワヲンー・';
+const HK='ｧｱｨｲｩｳｪｴｫｵｶｷｸｹｺｻｼｽｾｿﾀﾁｯﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓｬﾔｭﾕｮﾖﾗﾘﾙﾚﾛﾜｦﾝｰ･';
+const toFull=s=>s.replace(/○/g,'◯').replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0)).replace(/\s/g,'');
+const freeText=s=>s.replace(/○/g,'◯').replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0)).replace(/ /g,'　');
+const toHalfKana=s=>[...s.normalize('NFD')].map(c=>c==='゙'?'ﾞ':c==='゚'?'ﾟ':(FK.includes(c)?HK[FK.indexOf(c)]:c)).join('').normalize('NFC');
+const cw=c=>/[\u0300-\u036F\u1AB0-\u1AFF\u20D0-\u20FF\uFE00-\uFE0F\u200B-\u200D\u3099\u309A]/.test(c)?0:(/[｡-ﾟ]/.test(c)||/[ -~]/.test(c)?0.5:1);
+const wid=s=>[...s].reduce((a,c)=>a+cw(c),0);
+function fitLabel(raw,max){let s=toFull(raw);if(wid(s)>max){const h=toHalfKana(s);if(wid(h)<wid(s))s=h;}return s;}
+
+function build(){
+  const n=ncols(),h=HEAD[st.colType];
+  const maxLab=MAXW-2*n;
+  const labels=st.rows.map(r=>fitLabel(r[0],maxLab));
+  const w=Math.ceil(Math.max(2,...labels.map(wid)));
+  const pad=s=>{const d=w-wid(s);return s+'　'.repeat(Math.floor(d));};
+  const head=st.title.trim()?st.title.trim().split('\n').map(freeText).filter(l=>l.trim()):[];
+  if((st.decoTop||'').trim())head.push(freeText(st.decoTop.trim()));
+  const table=[pad(h.corner)+'　'+h.cols.join('　')];
+  st.rows.forEach((r,i)=>table.push(pad(labels[i])+'　'+[...r[1]].map(d=>SYMS()[+d]).join('｜')));
+  const used=new Set(st.rows.flatMap(r=>[...r[1]]));
+  const leg=['1','2','3','4'].filter(k=>used.has(k)).map(k=>SYMS()[+k]+'＝'+freeText(st.legend[k]||''));
+  if((st.decoBot||'').trim())leg.unshift(freeText(st.decoBot.trim()));
+  const notes=st.mode!=='table'&&st.notes.trim()?st.notes.trim().split('\n').map(freeText).filter(l=>l.trim()):[];
+  // 各行を16文字の倍数まで全角スペースで埋める→改行が消えても折り返し位置が同じになる
+  const all=st.mode==='text'?[...head,...notes,...((st.decoBot||'').trim()?[freeText(st.decoBot.trim())]:[])]:[...head,...table,...leg,...notes];
+  const padLine=(l,i)=>{if(i===all.length-1)return l;const w0=wid(l),t=Math.max(1,Math.ceil(w0/MAXW))*MAXW;return l+'　'.repeat(Math.floor(t-w0));};
+  const pl=st.lead?all.map(l=>' '+l):all.map(padLine);
+  const msgs=[pl.join('\n')];
+  // 12行目以降は改行が消え、折り返しだけで並ぶ。幅がぴったりの文字以外があるとずれる
+  const zone=[];
+  all.forEach((l,i)=>{if(i<KEEP||st.lead)return;const ng=[...new Set([...l].filter(c=>!ZSAFE.test(c)))];if(ng.length)zone.push({i:i+1,l,ng});});
+  const bad=st.mode==='text'?[]:labels.filter(l=>wid(l)>maxLab);
+  return {msgs,rowW:st.mode==='text'?0:w+2*n,bad,zone,lines:pl};
+}
+
+function renderGrid(){
+  const n=ncols(),h=HEAD[st.colType];
+  $('grid').style.gridTemplateColumns=`minmax(64px,1.5fr) repeat(${n},minmax(30px,1fr)) 56px`;
+  let g=`<div class="hd">${esc(h.corner)}</div>`+h.cols.map(c=>`<div class="hd">${esc(c)}</div>`).join('')+'<div></div>';
+  st.rows.forEach((r,ri)=>{
+    g+=`<input class="lb" data-row="${ri}" value="${esc(r[0])}" aria-label="${ri+1}行目の項目名">`;
+    [...r[1]].forEach((d,ci)=>{g+=`<button class="cell${d==='0'?' e':''}" data-r="${ri}" data-c="${ci}" aria-label="${esc(r[0])} ${esc(h.cols[ci])}">${esc(SYMS()[+d])}</button>`});
+    g+=`<div style="display:flex"><button class="del" data-up="${ri}" aria-label="${esc(r[0])}の行を上へ"${ri?'':' disabled style="opacity:.3"'}>↑</button><button class="del" data-del="${ri}" aria-label="${esc(r[0])}の行を削除">✕</button></div>`;
+  });
+  $('grid').innerHTML=g;
+}
+function renderLegend(){
+  $('legend').innerHTML=['1','2','3','4'].map(k=>`<label style="display:flex;gap:8px;align-items:center"><input data-sym="${k}" data-ins value="${esc(SYMS()[+k])}" aria-label="記号${k}" style="width:52px;text-align:center;font-size:18px;padding:8px 2px"><span>＝</span><input data-lg="${k}" data-ins placeholder="説明を入力" value="${esc(st.legend[k]||'')}"></label>`).join('');
+}
+function renderSegs(){
+  document.querySelectorAll('#lead button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===(st.lead?'1':'0')));
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+  document.querySelectorAll('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===st.colType));
+  $('notesCard').hidden=st.mode==='table';$('tableCard').hidden=st.mode==='text';$('legendCard').hidden=st.mode==='text';
+}
+let cur=[];
+function update(){
+  const b=build();cur=b.msgs;
+  $('out').innerHTML='<div class="bubble"><pre id="p1"></pre><div class="zl" id="zl" hidden>ここから下は改行が消え、折り返しで並びます</div><pre id="p2"></pre></div>';
+  $('p1').textContent=b.lines.slice(0,KEEP).join('\n');
+  $('p2').textContent=b.lines.slice(KEEP).join('\n');
+  $('zl').hidden=b.lines.length<=KEEP||!!st.lead;
+  const zw=$('zonewarn');zw.hidden=!b.zone.length;
+  zw.innerHTML=b.zone.length?'⚠\uFE0F 12行目以降に、幅がぴったりでない文字があります。ここは改行が消えるのでずれます。<br>'+b.zone.map(z=>`${z.i}行目：「${esc(z.ng.join(' '))}」`).join('<br>')+'<br>→ その行を表の上のほうへ移す（↑ボタン）か、文字を変えてください。':'';
+  $('btns').innerHTML=cur.map((m,i)=>`<button data-cp="${i}">${cur.length>1?(i+1)+'通目をコピー':'コピー'}</button>`).join('');
+
+  const wd=$('wide');
+  wd.hidden=!b.bad.length&&b.rowW<=MAXW;
+  wd.textContent=`⚠\uFE0F 「${b.bad.join('・')||'項目名'}」が長く、1行が全角${MAXW}文字を超えて折り返します。項目名を${MAXW-2*ncols()}文字以内にしてください。`;
+  save();
+}
+function all(){$('decoTop').value=st.decoTop||'';$('decoBot').value=st.decoBot||'';$('title').value=st.title;$('notes').value=st.notes;renderSegs();renderGrid();renderLegend();update();}
+
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;renderSegs();update();});
+$('cols').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.dataset.c===st.colType)return;
+  st.colType=b.dataset.c;const n=ncols();
+  st.rows.forEach(r=>{r[1]=(r[1]+'0000000').slice(0,n)});
+  renderSegs();renderGrid();update();
+});
+$('title').addEventListener('input',e=>{st.title=e.target.value;update();});
+$('decoTop').addEventListener('input',e=>{st.decoTop=e.target.value;update();});
+$('decoBot').addEventListener('input',e=>{st.decoBot=e.target.value;update();});
+// 挿入先の記憶とパレット
+let tgt=$('decoTop');
+const tname=el=>el.id==='title'?'タイトル':el.id==='decoTop'?'表のすぐ上の飾り':el.id==='decoBot'?'表のすぐ下の飾り':el.id==='notes'?'追記説明':el.dataset.sym?'表の記号（'+el.value+'）':el.dataset.lg?'記号の説明':'';
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('[data-ins]')){tgt=e.target;$('tgt').textContent='挿入先：'+tname(tgt);}});
+let pcat=Object.keys(PAL)[0];
+function renderPal(){
+  $('pcat').innerHTML=Object.keys(PAL).map(k=>`<button data-k="${esc(k)}" aria-pressed="${k===pcat}">${esc(k)}</button>`).join('');
+  $('pal').innerHTML=PAL[pcat].map((t,i)=>`<button data-i="${i}">${esc(t)}</button>`).join('');
+}
+$('pcat').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){pcat=b.dataset.k;renderPal();}});
+$('pal').addEventListener('pointerdown',e=>{if(e.target.closest('[data-i]'))e.preventDefault();});
+$('pal').addEventListener('click',e=>{
+  const b=e.target.closest('[data-i]');if(!b||!tgt||!document.body.contains(tgt))return;
+  const t=PAL[pcat][+b.dataset.i];
+  if(tgt.dataset.sym){if(!SAFE.includes(t)){b.textContent='表には使えません';setTimeout(()=>b.textContent=t,1200);return;}tgt.value=t;}
+  else{const s=tgt.selectionStart??tgt.value.length,en=tgt.selectionEnd??s;tgt.value=tgt.value.slice(0,s)+t+tgt.value.slice(en);try{tgt.setSelectionRange(s+t.length,s+t.length)}catch(_){}}
+  tgt.dispatchEvent(new Event('input',{bubbles:true}));
+  b.textContent='✓ 入れました';setTimeout(()=>b.textContent=t,900);
+});
+renderPal();
+$('notes').addEventListener('input',e=>{st.notes=e.target.value;update();});
+$('legend').addEventListener('input',e=>{
+  const k=e.target.dataset.lg;if(k){st.legend[k]=e.target.value;update();return;}
+  const s=e.target.dataset.sym;if(s){const v=e.target.value.trim();if(!SAFE.includes(v)){$('symwarn').hidden=false;return;}$('symwarn').hidden=true;st.sym=[...SYMS()];st.sym[+s]=v;renderGrid();update();if(tgt===e.target)$('tgt').textContent='挿入先：'+tname(tgt);}
+});
+$('grid').addEventListener('click',e=>{
+  const u=e.target.closest('[data-up]');
+  if(u){const i=+u.dataset.up;if(i>0){[st.rows[i-1],st.rows[i]]=[st.rows[i],st.rows[i-1]];renderGrid();update();}return;}
+  const d=e.target.closest('[data-del]');
+  if(d){st.rows.splice(+d.dataset.del,1);renderGrid();update();return;}
+  const b=e.target.closest('.cell');if(!b)return;
+  const r=+b.dataset.r,c=+b.dataset.c,a=[...st.rows[r][1]];
+  a[c]=String((+a[c]+1)%5);st.rows[r][1]=a.join('');
+  b.textContent=SYMS()[+a[c]];b.classList.toggle('e',a[c]==='0');update();
+});
+$('grid').addEventListener('input',e=>{const t=e.target;if(t.dataset.row!=null){st.rows[+t.dataset.row][0]=t.value;update();}});
+$('add').addEventListener('click',()=>{st.rows.push(['項目','0'.repeat(ncols())]);renderGrid();update();});
+$('clear').addEventListener('click',()=>{st.rows.forEach(r=>r[1]='0'.repeat(ncols()));renderGrid();update();});
+$('sample').addEventListener('click',()=>{const m=st.mode;st=clone(SAMPLE);st.mode=m;all();});
+$('lead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lead=b.dataset.l==='1';renderSegs();update();});
+$('btns').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cp]');if(!b)return;
+  const t=cur[+b.dataset.cp],orig=b.textContent;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true;}catch(err){
+    const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove();
+  }
+  b.textContent=ok?'コピーしました ✓':'コピーできませんでした';
+  setTimeout(()=>b.textContent=orig,1600);
+});
+// ---- テンプレート ----
+const TKEY='alliance-notice-tpl';
+let mine=[];try{mine=JSON.parse(localStorage.getItem(TKEY))||[];}catch(e){}
+const saveMine=()=>{try{localStorage.setItem(TKEY,JSON.stringify(mine))}catch(e){}};
+let prev=null;
+const msg=t=>{const m=$('tmsg');m.textContent=t;m.hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>m.hidden=true,3000);};
+function load(d,name){prev=clone(st);st=Object.assign({decoTop:'',decoBot:'',lead:st.lead},clone(d));all();$('undo').hidden=false;msg(`「${name}」を読み込みました。下で修正できます。`);}
+function renderTpl(){
+  $('builtin').innerHTML=BUILTIN.map((t,i)=>`<button data-bi="${i}">${esc(t[0])}</button>`).join('');
+  $('mine').innerHTML=mine.length?mine.map((t,i)=>`<div><span>${esc(t.name)}</span><button data-ml="${i}">読み込む</button><button data-md="${i}">削除</button></div>`).join(''):'<p class="hint" style="margin:0">まだありません。名前を入れて「今の内容を保存」を押すと、ここに並びます。</p>';
+}
+$('builtin').addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(b){const t=BUILTIN[+b.dataset.bi];load(t[1],t[0]);}});
+$('mine').addEventListener('click',e=>{
+  const l=e.target.closest('[data-ml]');if(l){const t=mine[+l.dataset.ml];load(t.data,t.name);return;}
+  const d=e.target.closest('[data-md]');if(d){const i=+d.dataset.md;if(d.dataset.sure){const n=mine[i].name;mine.splice(i,1);saveMine();renderTpl();msg(`「${n}」を削除しました。`);}else{d.dataset.sure='1';d.textContent='本当に削除';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='削除';}},2500);}}
+});
+$('tsave').addEventListener('click',()=>{
+  const n=$('tname').value.trim()||('テンプレート'+(mine.length+1));
+  const i=mine.findIndex(t=>t.name===n);const item={name:n,data:clone(st)};
+  if(i>=0)mine[i]=item;else mine.push(item);
+  saveMine();renderTpl();$('tname').value='';msg(i>=0?`「${n}」を上書き保存しました。`:`「${n}」を保存しました。`);
+});
+$('undo').addEventListener('click',()=>{if(!prev)return;st=prev;prev=null;all();$('undo').hidden=true;msg('読み込む前の内容に戻しました。');});
+
+// 貼り付けた通知文を表に読み込む
+const symCode=c=>{
+  if(/[◎⭕]/u.test(c))return'1';
+  if(/[○◯〇🔶🔸]/u.test(c))return'2';
+  if(/[＊*✱🔷🔹]/u.test(c))return'3';
+  if(/[△]/.test(c))return'4';
+  return'0';
+};
+function parse(text){
+  // ゲームからコピーした文は12行目以降の改行が消えて行がくっついていることがあるので、文字を順番に読んで行を切り分ける
+  const T=text.replace(/[\uFE0E\uFE0F\u200D]/g,'').replace(/\r\n?|\u2028/g,'\n').replace(/\|/g,'｜');
+  const L=T.split('\n');
+  const CELL=/^[◎⭕○◯〇🔶🔸＊*✱🔷🔹△ー－\-―ｰ]$/u;
+  const isCell=c=>CELL.test(c);
+  const SP=/[\s　]/;
+  const nk=l=>l.normalize('NFKC');
+  const isHeadLine=l=>{const x=nk(l).replace(/[\s|｜]/g,'');return x.length>=3&&/^[1-7月火水木金土日ドニチ曜数゙]+$/.test(x);};
+  const headCols=l=>{const x=nk(l);const d=(x.match(/[1-7]/g)||[]).length;if(d>=3)return d;let c=(x.match(/[月火水木金]/g)||[]).length;if(/土|ドニチ|ﾄﾞﾆﾁ|ドニ|日/.test(x))c++;return c;};
+  const rowStart=l=>(l.match(/｜/g)||[]).length>=3&&!isHeadLine(l);
+  const first=L.findIndex(rowStart);if(first<0)return null;
+  // 列数：見出し行から、なければ最初の行のマスの数
+  let nc=0;
+  for(let i=first-1;i>=0&&i>=first-3;i--)if(isHeadLine(L[i])){nc=headCols(L[i]);break;}
+  const chars=[...L.slice(first).join('\n')];
+  let pos=0;
+  const readRow=()=>{ // 1行分（項目名＋マス）を読む
+    let label='';
+    while(pos<chars.length){
+      const c=chars[pos];
+      if(c==='｜')break;
+      if(SP.test(c)){let j=pos;while(j<chars.length&&SP.test(chars[j]))j++;if(label&&(chars[j]==='｜'||isCell(chars[j]))){pos=j;break;}if(!label){pos=j;continue;}label+=' ';pos=j;continue;}
+      if(isCell(c)&&label&&chars[pos+1]&&/[＝=→:：]/.test(chars[pos+1]))return null;
+      if(!label&&isCell(c)&&chars[pos+1]&&/[＝=→:：]/.test(chars[pos+1]))return null; // 凡例が始まった
+      label+=c;pos++;
+    }
+    if(!label.trim())return null;
+    const cells=[];let lastSep=false;
+    while(pos<chars.length&&(!nc||cells.length<nc)){
+      const c=chars[pos];
+      if(c==='｜'){if(lastSep)cells.push('0');lastSep=true;pos++;continue;}
+      if(SP.test(c)){if(c==='\n'&&!nc)break;pos++;continue;}
+      if(isCell(c)){if(chars[pos+1]&&/[＝=→:：]/.test(chars[pos+1]))break;cells.push(symCode(c));lastSep=false;pos++;continue;}
+      if(lastSep)cells.push('0');
+      break;
+    }
+    if(!nc)nc=cells.length>=7?7:6;
+    return [label.trim(),cells];
+  };
+  const rows=[];
+  while(pos<chars.length){
+    const save=pos;const r=readRow();
+    if(!r||!r[1].length){pos=save;break;}
+    rows.push(r);
+  }
+  nc=nc>=7?7:6;
+  const colType=nc===7?'day':'week';
+  const out={mode:'table',colType,rows:rows.map(([l,c])=>[l,(c.join('')+'0000000').slice(0,nc)]),legend:{'1':'','2':'','3':'','4':''},notes:'',decoTop:'',decoBot:''};
+  out.title=L.slice(0,first).filter(l=>l.trim()&&!isHeadLine(l)).join('\n');
+  // 残り：凡例と説明（くっついていても記号＋＝や※で切り分ける）
+  const rest=chars.slice(pos).join('');
+  const notes=[];
+  rest.split('\n').forEach(seg=>{
+    seg.split(/(?=[◎⭕○◯〇🔶🔸＊*✱🔷🔹△][＝=→:：])|(?=[※⚠])/u).forEach(p=>{
+      const t=p.trim();if(!t)return;
+      const m=t.match(/^(\S)\s*[＝=→:：]\s*(.*)$/u);
+      if(m&&symCode(m[1])!=='0')out.legend[symCode(m[1])]=m[2].trim();else notes.push(t.replace(/^⚠/,'※'));
+    });
+  });
+  if(notes.length){out.mode='notes';out.notes=notes.join('\n');}
+  return out;
+}
+$('import').addEventListener('click',()=>{
+  const d=parse($('paste').value);
+  if(!d){msg('表の行が見つかりませんでした。「｜」で区切られた行を含めて貼り付けてください。');return;}
+  load(d,'貼り付けた通知');$('paste').value='';
+});
+renderTpl();
+all();
+}
+</script>
+</body>
+</html>
