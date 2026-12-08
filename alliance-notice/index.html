@@ -10,7 +10,7 @@
    PICTURE: タップで記号が切り替わる表と、ずれない吹き出しプレビュー
    COLOUR and TYPE: ゲームの紺の夜空、氷色の枠 / M PLUS Rounded 1c
    LAYOUT: 上から 型→タイトル→表→凡例→説明→プレビューとコピー */
-:root{color-scheme:dark;--bg:#0b1a33;--card:#15305a;--line:#3d6aa8;--ice:#cfe6ff;--ink:#eef5ff;--mute:#9db7da;--acc:#6fb6ff;--warn:#ffcf6b}
+:root{color-scheme:light;--bg:#f3f6fa;--card:#ffffff;--line:#c8d5e6;--ice:#1f4f8f;--ink:#1a2433;--mute:#5a6a80;--acc:#2a6fdb;--warn:#a85d00;--field:#f8fafd;--btn:#e8eff9}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:640px;margin:0 auto;padding:20px 14px 130px}
@@ -18,9 +18,9 @@ h1{font-size:26px;line-height:1.1;margin:4px 0 4px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 16px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
 .card h2{font-size:15px;margin:0 0 10px;color:var(--ice)}
-input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d2244;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#1d4078;color:var(--ink);min-height:44px;padding:0 12px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);min-height:44px;padding:0 12px}
 .hint{color:var(--mute);font-size:13px;margin:8px 0 0}
 .warn{color:var(--warn);font-size:13px;margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -33,9 +33,9 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--lin
 <p class="sub">マスをタップすると ー → ◎ → ◯ → ＊ → △ の順に変わります。すべての行を吹き出しの幅（全角16文字）ぴったりにそろえるので、改行が消えても折り返しで表の形が保たれ、1通で、ゲームのチャットで折り返しや改行の消失が起きないようにします。</p>
 
 <style>
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0d2244;padding:5px;border-radius:12px;border:1px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--field);padding:5px;border-radius:12px;border:1px solid var(--line)}
 .seg button{border:0;background:transparent;color:var(--mute);font-weight:800;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--ice);color:#0b1a33}
+.seg button[aria-pressed=true]{background:var(--ice);color:#fff}
 .lbl{font-size:13px;color:var(--mute);margin:12px 0 6px}
 </style>
 <style>
@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--lin
 .mine span{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine button{min-height:40px;font-size:13px}
 .row2{display:flex;gap:8px}.row2 input{flex:1}
-.ok{color:#8fe3b5;font-size:13px;margin:8px 0 0}
+.ok{color:#1f8a4c;font-size:13px;margin:8px 0 0}
 </style>
 <div class="card">
   <h2>テンプレート</h2>
@@ -97,7 +97,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--lin
 .grid{display:grid;gap:4px;align-items:center;min-width:330px}
 .grid .hd{text-align:center;font-weight:800;color:var(--ice);font-size:14px}
 .grid .lb{padding:6px;font-size:15px}
-.cell{min-height:42px;padding:0;font-size:20px;background:#0d2244;border-radius:8px}
+.cell{min-height:42px;padding:0;font-size:20px;background:var(--field);border-radius:8px}
 .cell.e{color:var(--mute);font-size:16px}
 .del{flex:1;min-height:36px;padding:0;font-size:14px;background:transparent;border-color:transparent;color:var(--mute)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -105,10 +105,10 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--lin
 </style>
 <style>
 .pchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
-.pchips button{flex:none;min-height:36px;font-size:13px;border-radius:18px;background:#0d2244}
-.pchips button[aria-pressed=true]{background:var(--ice);color:#0b1a33;font-weight:800}
+.pchips button{flex:none;min-height:36px;font-size:13px;border-radius:18px;background:var(--field)}
+.pchips button[aria-pressed=true]{background:var(--ice);color:#fff;font-weight:800}
 .pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.pal button{min-height:40px;font-size:16px;background:#0d2244;padding:0 10px;max-width:100%;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.pal button{min-height:40px;font-size:16px;background:var(--field);padding:0 10px;max-width:100%;white-space:pre;overflow:hidden;text-overflow:ellipsis}
 .tgt{font-size:13px;color:var(--ice);margin:4px 0 0}
 </style>
 <div class="card">
@@ -153,7 +153,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--lin
 pre{white-space:pre;margin:0;font:16px/1.65 "M PLUS Rounded 1c",system-ui,sans-serif;color:#f2f6ff}
 .bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 14px max(14px,env(safe-area-inset-bottom))}
 .bar div{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
-.bar button{flex:1;padding:0 6px;min-height:54px;font-size:18px;font-weight:800;background:var(--ice);color:#0b1a33;border:0}
+.bar button{flex:1;padding:0 6px;min-height:54px;font-size:18px;font-weight:800;background:var(--ice);color:#fff;border:0}
 .cnt{color:var(--mute);font-size:13px;white-space:nowrap}
 </style>
 <div class="card">
